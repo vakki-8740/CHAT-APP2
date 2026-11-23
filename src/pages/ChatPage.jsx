@@ -19,6 +19,7 @@ import { userService, isOnline } from "../services/userService";
 import { storageStatus, uploadFile } from "../services/storageAdapter";
 import { validateFile } from "../utils/validation";
 import { playSound } from "../utils/sounds";
+import { toggleUserReaction } from "../utils/emoji";
 import { dateFromKey, formatDayLabel, localDateKey, toDate } from "../utils/format";
 import { cn } from "../utils/cn";
 
@@ -37,7 +38,7 @@ export default function ChatPage() {
     const [messageDays, setMessageDays] = useState([]);
     const [daysLoading, setDaysLoading] = useState(false);
     const [daysError, setDaysError] = useState("");
-    const { chat, messages, loading, error, retry } = useThread(chatService, uid, peerUid, {
+    const { chat, messages, loading, error, retry, applyReactionPatch, clearReactionPatch } = useThread(chatService, uid, peerUid, {
         messageDate: selectedDate,
         messageLimit: selectedDate ? 500 : INITIAL_MESSAGES_LIMIT
     });
@@ -361,22 +362,32 @@ export default function ChatPage() {
     }
 
     async function handleReact(message, emoji) {
+        if (!message) return;
+        const toggled = toggleUserReaction(message.reactions, uid, emoji);
+        if (!toggled.ok) {
+            toast.error("You can add up to 5 different reactions to one message.");
+            return;
+        }
+
+        // Instant feedback: the emoji shows on the very next frame while the
+        // Firestore write happens in the background. No Telegram alert is
+        // sent for reactions - only the in-app toast in NotificationSounds.
+        applyReactionPatch(message.id, uid, toggled.reactionMap);
+        setMenuMessage((current) =>
+            current?.id === message.id
+                ? { ...current, reactions: toggled.reactionMap }
+                : current
+        );
+
         try {
-            const result = await chatService.react({
-                uid,
-                otherUid: peerUid,
-                messageId: message.id,
-                emoji
-            });
+            await chatService.react({ uid, otherUid: peerUid, messageId: message.id, emoji });
+        } catch (nextError) {
+            clearReactionPatch(message.id);
             setMenuMessage((current) =>
                 current?.id === message.id
-                    ? {
-                          ...current,
-                          reactions: { ...current.reactions, [uid]: result.reactions }
-                      }
+                    ? { ...current, reactions: message.reactions || {} }
                     : current
             );
-        } catch (nextError) {
             toast.error(nextError.message);
         }
     }

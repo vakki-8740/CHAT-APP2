@@ -239,6 +239,20 @@ environment variables (if set) take precedence. The Firebase web API key is a
 public client identifier, not a server secret — protect the project with the
 included Firestore rules and API key restrictions.
 
+## Reactions
+
+Every message (text, photo, voice note and video) supports emoji reactions:
+
+- **Up to 5 different emojis per user per message** (`MAX_REACTIONS_PER_USER`
+  in `src/utils/emoji.js`, also enforced by `firestore.rules`).
+- **Instant, optimistic UI** — the emoji appears on the next frame, before the
+  Firestore write finishes, and rolls back only if the write fails.
+- **Reactions never send a Telegram alert.** The only notification is the
+  in-app toast + sound from `NotificationSounds`, driven by the thread's
+  `lastReaction` field — exactly like a normal incoming message.
+- The reaction itself is saved in the `reactions` map on the message document,
+  so the other participant sees it as soon as their live snapshot updates.
+
 ## Authentication design (mobile number + password)
 
 Firebase's native phone sign-in is OTP-based and has no password method. This

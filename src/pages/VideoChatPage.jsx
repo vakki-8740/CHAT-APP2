@@ -17,6 +17,7 @@ import { makeChatId } from "../services/chatService";
 import { userService, isOnline } from "../services/userService";
 import { uploadVideoToDrive } from "../services/videoUploadService";
 import { validateFile } from "../utils/validation";
+import { toggleUserReaction } from "../utils/emoji";
 import { extractVideoMetadata, formatBytes } from "../utils/files";
 import { formatClock, toDate } from "../utils/format";
 import { playSound } from "../utils/sounds";
@@ -29,7 +30,15 @@ export default function VideoChatPage() {
 
     const [peer, setPeer] = useState(null);
     const [peerError, setPeerError] = useState("");
-    const { chat, messages, loading, error, retry } = useThread(videoService, uid, peerUid);
+    const {
+        chat,
+        messages,
+        loading,
+        error,
+        retry,
+        applyReactionPatch,
+        clearReactionPatch
+    } = useThread(videoService, uid, peerUid);
 
     const [replyTo, setReplyTo] = useState(null);
     const [menuMessage, setMenuMessage] = useState(null);
@@ -315,22 +324,31 @@ export default function VideoChatPage() {
     }
 
     async function handleReact(message, emoji) {
+        if (!message) return;
+        const toggled = toggleUserReaction(message.reactions, uid, emoji);
+        if (!toggled.ok) {
+            toast.error("You can add up to 5 different reactions to one message.");
+            return;
+        }
+
+        // Instant feedback; Firestore saves in the background. Reactions
+        // never send a Telegram alert - only the in-app toast.
+        applyReactionPatch(message.id, uid, toggled.reactionMap);
+        setMenuMessage((current) =>
+            current?.id === message.id
+                ? { ...current, reactions: toggled.reactionMap }
+                : current
+        );
+
         try {
-            const result = await videoService.react({
-                uid,
-                otherUid: peerUid,
-                messageId: message.id,
-                emoji
-            });
+            await videoService.react({ uid, otherUid: peerUid, messageId: message.id, emoji });
+        } catch (nextError) {
+            clearReactionPatch(message.id);
             setMenuMessage((current) =>
                 current?.id === message.id
-                    ? {
-                          ...current,
-                          reactions: { ...current.reactions, [uid]: result.reactions }
-                      }
+                    ? { ...current, reactions: message.reactions || {} }
                     : current
             );
-        } catch (nextError) {
             toast.error(nextError.message);
         }
     }

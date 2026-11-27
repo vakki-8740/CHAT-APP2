@@ -457,12 +457,13 @@ export default function VideoChatPage() {
                     }
                 />
 
-                <div
-                    ref={scrollRef}
-                    onScroll={handleScroll}
-                    className="msg-scroll scrollbar-thin"
-                >
-                    <div className="msg-inner">
+                <div className="list-wrap">
+                    <div
+                        ref={scrollRef}
+                        onScroll={handleScroll}
+                        className="message-scroll scrollbar-thin"
+                    >
+                        <div className="message-inner">
                         {loading ? (
                             <div className="flex items-center justify-center gap-2 py-10 text-sm text-muted">
                                 <Spinner className="size-4 text-accent" /> Loading videos…
@@ -553,6 +554,7 @@ export default function VideoChatPage() {
                         <NavArrowDown width={18} height={18} strokeWidth={2.2} color="#007AFF" />
                     </button>
                 ) : null}
+                </div>
 
                 <div className="composer-shell">
                     {replyTo ? (
@@ -720,24 +722,24 @@ export default function VideoChatPage() {
                                 }}
                             />
 
-                            <div className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-2">
+                            <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-2">
                                 <button
                                     type="button"
                                     onClick={() => pickerRef.current?.click()}
                                     disabled={isUploading || preparingVideo}
-                                    className="flex h-11 items-center justify-center gap-2 rounded-[14px] bg-accent px-4 text-sm font-semibold text-white shadow-[0_6px_16px_rgba(0,122,255,0.24)] transition-opacity hover:opacity-95 disabled:opacity-45"
+                                    className="flex h-11 items-center justify-center gap-1.5 rounded-[14px] bg-accent px-2.5 text-[13px] font-semibold text-white shadow-[0_6px_16px_rgba(0,122,255,0.24)] transition-opacity hover:opacity-95 disabled:opacity-45 sm:gap-2 sm:px-4 sm:text-sm"
                                 >
-                                    <Upload className="size-[18px]" />
-                                    Upload Video
+                                    <Upload className="size-[17px] shrink-0 sm:size-[18px]" />
+                                    <span className="truncate">Upload Video</span>
                                 </button>
                                 <button
                                     type="button"
                                     onClick={() => cameraRef.current?.click()}
                                     disabled={isUploading || preparingVideo}
-                                    className="flex h-11 items-center justify-center gap-2 rounded-[14px] border border-[var(--hairline)] bg-[var(--fill-2)] px-3 text-sm font-semibold text-ink transition-colors hover:border-accent hover:text-accent disabled:opacity-45"
+                                    className="flex h-11 items-center justify-center gap-1.5 rounded-[14px] border border-[var(--hairline)] bg-[var(--fill-2)] px-2.5 text-[13px] font-semibold text-ink transition-colors hover:border-accent hover:text-accent disabled:opacity-45 sm:gap-2 sm:px-3 sm:text-sm"
                                 >
-                                    <Camera className="size-[18px]" />
-                                    Record
+                                    <Camera className="size-[17px] shrink-0 sm:size-[18px]" />
+                                    <span className="truncate">Record</span>
                                 </button>
                             </div>
                             <p className="mt-1.5 text-center text-[10.5px] font-medium text-muted">

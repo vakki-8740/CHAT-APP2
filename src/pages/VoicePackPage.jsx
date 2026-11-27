@@ -31,10 +31,10 @@ export default function VoicePackPage() {
         <div className="min-h-full bg-card">
             <AppHeader brand subtitle="Voice notes · separate from chats" actions={<ThemeToggle />} />
 
-            <div className="inbox-head pt-4">
+            <div className="inbox-head flex items-baseline justify-between gap-2 pt-3 sm:pt-4">
                 <h1 className="inbox-title">Voice Pack</h1>
                 {!loading && !error ? (
-                    <span className="inbox-count">
+                    <span className="inbox-sub shrink-0">
                         {users.length} {users.length === 1 ? "person" : "people"}
                     </span>
                 ) : null}

@@ -79,7 +79,7 @@ export function ChatBubble({
                 isFirstInGroup && "group-start"
             )}
         >
-            <div className={cn("flex max-w-full flex-col", mine ? "items-end" : "items-start")}>
+            <div className={cn("flex min-w-0 max-w-full flex-col", mine ? "items-end" : "items-start")}>
                 <div
                     className={cn(
                         "bubble",

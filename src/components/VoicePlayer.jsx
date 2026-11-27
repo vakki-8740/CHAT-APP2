@@ -105,7 +105,7 @@ export function VoicePlayer({ src, duration = 0, tone = "default" }) {
     const onAccent = tone === "onAccent";
 
     return (
-        <div className={cn("flex min-w-[190px] items-center gap-2.5 py-0.5")}>
+        <div className={cn("flex min-w-[168px] max-w-full items-center gap-2 py-0.5 sm:min-w-[215px] sm:gap-2.5")}>
             <audio
                 ref={audioRef}
                 src={resolvedSrc || undefined}

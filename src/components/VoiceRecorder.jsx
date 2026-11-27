@@ -233,7 +233,7 @@ export function VoiceRecorder({
                 <button
                     type="button"
                     onClick={cancel}
-                    className="flex h-9 shrink-0 items-center gap-1 rounded-full px-2.5 text-xs font-semibold text-muted hover:bg-card hover:text-ink"
+                    className="flex h-9 shrink-0 items-center gap-1 rounded-full px-2 text-[11.5px] font-semibold text-muted hover:bg-card hover:text-ink sm:px-2.5 sm:text-xs"
                     aria-label="Cancel recording"
                 >
                     <X className="size-3.5" />
@@ -242,7 +242,7 @@ export function VoiceRecorder({
                 <button
                     type="button"
                     onClick={stop}
-                    className="flex h-9 shrink-0 items-center gap-1 rounded-full bg-accent px-3 text-xs font-semibold text-white"
+                    className="flex h-9 shrink-0 items-center gap-1 rounded-full bg-accent px-2.5 text-[11.5px] font-semibold text-white sm:px-3 sm:text-xs"
                     aria-label="Stop and preview recording"
                 >
                     <Square className="size-3" fill="currentColor" />

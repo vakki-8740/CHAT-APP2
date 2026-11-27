@@ -142,6 +142,8 @@
     body,
     #root {
         height: 100%;
+        max-width: 100%;
+        overflow-x: hidden;
     }
 
     body {
@@ -166,6 +168,7 @@
         -moz-osx-font-smoothing: grayscale;
         text-rendering: optimizeLegibility;
         overscroll-behavior: none;
+        touch-action: manipulation;
         transition: background 0.25s ease, color 0.25s ease;
     }
 
@@ -343,6 +346,8 @@
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
     overscroll-behavior: contain;
     scrollbar-width: thin;
     scrollbar-color: var(--scrollbar-thumb) transparent;
@@ -439,8 +444,8 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 12px;
-    padding: calc(52px + env(safe-area-inset-top)) 24px 6px;
+    gap: 10px;
+    padding: calc(28px + env(safe-area-inset-top)) 20px 6px;
     text-align: center;
 }
 
@@ -734,7 +739,8 @@
     transform: scale(0.92);
 }
 
-.header-id {
+.header-id,
+.header-person {
     flex: 1;
     min-width: 0;
     display: flex;
@@ -823,6 +829,21 @@
     font-weight: 500;
 }
 
+.header-status {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+}
+
+.online-dot {
+    width: 7px;
+    height: 7px;
+    flex: none;
+    border-radius: 50%;
+    background: var(--green);
+}
+
 .header-actions {
     display: flex;
     align-items: center;
@@ -876,7 +897,8 @@
     color: var(--ink);
 }
 
-.inbox-sub {
+.inbox-sub,
+.inbox-count {
     margin: 2px 0 0;
     font-size: 12.5px;
     color: var(--gray);
@@ -1106,26 +1128,33 @@
     display: flex;
 }
 
-.message-scroll {
-    flex: 1;
+.message-scroll,
+.msg-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
     min-width: 0;
     overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
     overscroll-behavior: contain;
     padding: 6px 0 12px;
     scrollbar-width: thin;
     scrollbar-color: var(--scrollbar-thumb) transparent;
 }
 
-.message-scroll::-webkit-scrollbar {
+.message-scroll::-webkit-scrollbar,
+.msg-scroll::-webkit-scrollbar {
     width: 6px;
 }
 
-.message-scroll::-webkit-scrollbar-thumb {
+.message-scroll::-webkit-scrollbar-thumb,
+.msg-scroll::-webkit-scrollbar-thumb {
     background: var(--scrollbar-thumb);
     border-radius: 6px;
 }
 
-.message-inner {
+.message-inner,
+.msg-inner {
     display: flex;
     flex-direction: column;
     width: 100%;
@@ -1376,7 +1405,8 @@
     height: 8px;
 }
 
-.typing .dot {
+.typing .dot,
+.typing span {
     display: block;
     width: 6px;
     height: 6px;
@@ -1385,11 +1415,13 @@
     animation: blink 1.15s infinite ease-in-out;
 }
 
-.typing .dot:nth-child(2) {
+.typing .dot:nth-child(2),
+.typing span:nth-child(2) {
     animation-delay: 0.15s;
 }
 
-.typing .dot:nth-child(3) {
+.typing .dot:nth-child(3),
+.typing span:nth-child(3) {
     animation-delay: 0.3s;
 }
 
@@ -2086,14 +2118,116 @@
     animation: pulse-rec 1s ease-in-out infinite;
 }
 
-@media (max-width: 420px) {
-    .hide-sm {
-        display: none;
+@media (max-width: 639px) {
+    input,
+    textarea,
+    select {
+        font-size: 16px;
+    }
+
+    .auth-brand {
+        gap: 8px;
+        padding: calc(20px + env(safe-area-inset-top)) 16px 4px;
+    }
+
+    .auth-brand-mark {
+        width: 66px !important;
+        height: 66px !important;
+        border-radius: 20px !important;
+    }
+
+    .auth-name {
+        font-size: 22px;
+    }
+
+    .auth-panel {
+        padding: 14px 18px calc(24px + env(safe-area-inset-bottom));
+    }
+
+    .chat-header {
+        padding: 8px 8px 8px 4px;
+        padding-top: calc(8px + env(safe-area-inset-top));
+        gap: 2px;
+    }
+
+    .header-back {
+        width: 34px;
+        height: 34px;
+    }
+
+    .header-id,
+    .header-person {
+        gap: 8px;
+        padding: 3px 4px;
+    }
+
+    .header-name {
+        font-size: 15.5px;
+    }
+
+    .header-status {
+        font-size: 12px;
+    }
+
+    .icon-btn {
+        width: 34px;
+        height: 34px;
+    }
+
+    .inbox-head {
+        padding: 10px 14px 4px;
+    }
+
+    .inbox-title {
+        font-size: 23px;
+    }
+
+    .inbox-tools {
+        padding: 6px 12px 10px;
+    }
+
+    .user-row {
+        padding: 10px 14px;
+        gap: 10px;
+    }
+
+    .user-list > *:not(:first-child) .user-row::before {
+        left: 68px;
+    }
+
+    .message-inner,
+    .msg-inner {
+        padding: 0 10px;
     }
 
     .bubble {
         max-width: 84%;
         font-size: 15px;
+        padding: 8px 12px 6px;
+    }
+
+    .bubble.has-image {
+        max-width: 82%;
+    }
+
+    .bubble-more {
+        width: 24px;
+        height: 24px;
+    }
+
+    .composer-shell {
+        padding: 7px 10px calc(8px + env(safe-area-inset-bottom));
+    }
+
+    .emoji-pop {
+        right: 0;
+        width: min(272px, calc(100vw - 24px));
+    }
+}
+
+@media (max-width: 420px) {
+    .hide-sm {
+        display: none;
     }
 }
 

@@ -616,12 +616,13 @@ export default function ChatPage() {
                     </div>
                 ) : null}
 
-                <div
-                    ref={scrollRef}
-                    onScroll={handleScroll}
-                    className="msg-scroll scrollbar-thin"
-                >
-                    <div className="msg-inner">
+                <div className="list-wrap">
+                    <div
+                        ref={scrollRef}
+                        onScroll={handleScroll}
+                        className="message-scroll scrollbar-thin"
+                    >
+                        <div className="message-inner">
                         {selectedDate ? (
                             <div className="mb-2 flex justify-center">
                                 <button
@@ -726,12 +727,12 @@ export default function ChatPage() {
 
                                 {peerTyping ? (
                                     <div className="row them group-start">
-                                        <div className="bubble bubble-them tail">
-                                            <div className="typing" aria-label="Typing">
-                                                <span />
-                                                <span />
-                                                <span />
-                                            </div>
+                                        <div className="bubble bubble-them tail typing-bubble">
+                                            <span className="typing" aria-label="Typing">
+                                                <i className="dot" />
+                                                <i className="dot" />
+                                                <i className="dot" />
+                                            </span>
                                         </div>
                                     </div>
                                 ) : null}
@@ -751,6 +752,7 @@ export default function ChatPage() {
                         <NavArrowDown width={18} height={18} strokeWidth={2.2} color="#007AFF" />
                     </button>
                 ) : null}
+                </div>
 
                 <MessageComposer
                     value={draft}

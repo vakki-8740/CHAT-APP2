@@ -33,7 +33,7 @@ export function AppHeader({
             ) : null}
 
             {!brand && (title || subtitle) ? (
-                <div className="header-text flex-1 px-1">
+                <div className="header-text min-w-0 flex-1 px-1">
                     <h1 className="header-name">{title}</h1>
                     {subtitle ? <p className="header-status">{subtitle}</p> : null}
                 </div>

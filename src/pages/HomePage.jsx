@@ -38,10 +38,10 @@ export default function HomePage() {
                 actions={<ThemeToggle />}
             />
 
-            <div className="inbox-head pt-4">
+            <div className="inbox-head flex items-baseline justify-between gap-2 pt-3 sm:pt-4">
                 <h1 className="inbox-title">Messages</h1>
                 {!loading && !error ? (
-                    <span className="inbox-count">
+                    <span className="inbox-sub shrink-0">
                         {users.length} {users.length === 1 ? "person" : "people"}
                     </span>
                 ) : null}

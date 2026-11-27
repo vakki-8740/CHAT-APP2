@@ -369,12 +369,13 @@ export default function VoiceChatPage() {
                     }
                 />
 
-                <div
-                    ref={scrollRef}
-                    onScroll={handleScroll}
-                    className="msg-scroll scrollbar-thin"
-                >
-                    <div className="msg-inner">
+                <div className="list-wrap">
+                    <div
+                        ref={scrollRef}
+                        onScroll={handleScroll}
+                        className="message-scroll scrollbar-thin"
+                    >
+                        <div className="message-inner">
                         {loading ? (
                             <div className="flex items-center justify-center gap-2 py-10 text-sm text-muted">
                                 <Spinner className="size-4 text-accent" /> Loading voice notes…
@@ -461,6 +462,7 @@ export default function VoiceChatPage() {
                         <NavArrowDown width={18} height={18} strokeWidth={2.2} color="#007AFF" />
                     </button>
                 ) : null}
+                </div>
 
                 <div className="composer-shell">
                     {replyTo ? (
@@ -513,7 +515,7 @@ export default function VoiceChatPage() {
                             onClick={() => fileRef.current?.click()}
                             disabled={uploading || voiceActive}
                             className={cn(
-                                "flex h-11 items-center justify-center gap-2 rounded-[14px] border border-[var(--hairline)] bg-[var(--fill-2)] px-3 text-sm font-semibold text-ink transition-colors hover:border-accent hover:text-accent disabled:opacity-40",
+                                "flex h-11 items-center justify-center gap-1.5 rounded-[14px] border border-[var(--hairline)] bg-[var(--fill-2)] px-2.5 text-[13px] font-semibold text-ink transition-colors hover:border-accent hover:text-accent disabled:opacity-40 sm:gap-2 sm:px-3 sm:text-sm",
                                 voiceActive ? "hidden" : ""
                             )}
                             aria-label="Attach an audio file"

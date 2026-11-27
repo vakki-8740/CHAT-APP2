@@ -60,7 +60,7 @@ export function VideoPlayerCard({
     }
 
     return (
-        <div className={cn("w-64 max-w-full sm:w-72", className)}>
+        <div className={cn("w-[min(252px,65vw)] max-w-full sm:w-72", className)}>
             <div className="relative overflow-hidden rounded-[14px] bg-black">
                 {failed ? (
                     <div className="flex aspect-video w-full flex-col items-center justify-center gap-2 px-4 py-6 text-center text-white/90">

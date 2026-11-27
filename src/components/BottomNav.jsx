@@ -17,10 +17,11 @@ export function BottomNav() {
 
     return (
         <nav
-            className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-line bg-card/95 backdrop-blur"
+            className="safe-bottom flex-none border-t border-[var(--hairline-soft)] backdrop-blur-md"
+            style={{ background: "var(--nav-glass)" }}
             aria-label="Main navigation"
         >
-            <div className="mx-auto flex w-full max-w-[760px] items-stretch">
+            <div className="flex w-full items-stretch">
                 {items.map(({ to, label, icon: Icon, end }) => (
                     <NavLink
                         key={to}
@@ -28,7 +29,7 @@ export function BottomNav() {
                         end={end}
                         className={({ isActive }) =>
                             cn(
-                                "flex flex-1 flex-col items-center gap-1 py-2 text-[11px] font-semibold transition-colors",
+                                "flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] font-semibold transition-colors",
                                 isActive ? "text-accent" : "text-muted hover:text-ink"
                             )
                         }
@@ -36,8 +37,8 @@ export function BottomNav() {
                         {({ isActive }) => (
                             <>
                                 <Icon
-                                    className={cn("size-[22px]", isActive && "stroke-[2.2]")}
-                                    strokeWidth={1.8}
+                                    className={cn("size-[21px]", isActive && "stroke-[2.2]")}
+                                    strokeWidth={1.85}
                                 />
                                 <span>{label}</span>
                             </>

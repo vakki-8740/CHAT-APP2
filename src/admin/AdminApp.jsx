@@ -924,19 +924,27 @@ function AdminWorkspace({ onLock }) {
     }
 
     return (
-        <div className="min-h-[100dvh] bg-bg text-ink">
+        <div className="min-h-[100dvh] bg-[var(--fill-2)] text-ink">
             {/* Top Header */}
-            <header className="safe-top sticky top-0 z-30 border-b border-line bg-card/95 backdrop-blur">
+            <header
+                className="safe-top sticky top-0 z-30 border-b border-[var(--hairline-soft)] backdrop-blur-md"
+                style={{ background: "var(--nav-glass)" }}
+            >
                 <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5">
                     <div className="flex min-w-0 items-center gap-2.5">
-                        <BrandMark size={32} withName subtitle="Permanent Admin Vault" />
-                        <span className="hidden items-center gap-1 rounded-full bg-success/15 px-2 py-0.5 text-[11px] font-semibold text-success sm:inline-flex">
+                        <BrandMark
+                            variant="admin"
+                            size={36}
+                            withName
+                            subtitle="Permanent Admin Vault"
+                        />
+                        <span className="hidden items-center gap-1.5 rounded-full bg-[var(--green-tint)] px-2.5 py-0.5 text-[11px] font-semibold text-success sm:inline-flex">
                             <span className="size-1.5 rounded-full bg-success" />
                             Live
                         </span>
                     </div>
 
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-2">
                         <button
                             type="button"
                             onClick={exportBackupJson}
@@ -948,17 +956,17 @@ function AdminWorkspace({ onLock }) {
                         <button
                             type="button"
                             onClick={reload}
-                            className="flex size-9 items-center justify-center rounded-full text-muted hover:bg-bg hover:text-accent"
+                            className="icon-btn is-gray"
                             aria-label="Refresh data"
                             title="Refresh"
                         >
-                            <RefreshCw className="size-4" />
+                            <RefreshCw className="size-4 text-muted" />
                         </button>
                         <ThemeToggle />
                         <button
                             type="button"
                             onClick={onLock}
-                            className="btn btn-outline btn-sm text-danger hover:border-danger hover:text-danger"
+                            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--red-tint)] px-3 text-xs font-semibold text-danger transition-opacity hover:opacity-85"
                             title="Lock Admin Panel"
                         >
                             <Lock className="size-3.5" />
@@ -969,7 +977,7 @@ function AdminWorkspace({ onLock }) {
 
                 {/* Navigation Tabs */}
                 <div className="mx-auto max-w-6xl overflow-x-auto px-4 scrollbar-thin">
-                    <nav className="flex items-center gap-1 pb-2" aria-label="Admin sections">
+                    <nav className="flex items-center gap-1.5 pb-2.5 pt-0.5" aria-label="Admin sections">
                         {TABS.map((tab) => {
                             const Icon = tab.icon;
                             const active = activeTab === tab.id;
@@ -994,10 +1002,10 @@ function AdminWorkspace({ onLock }) {
                                     type="button"
                                     onClick={() => setActiveTab(tab.id)}
                                     className={cn(
-                                        "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors",
+                                        "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all",
                                         active
-                                            ? "bg-accent text-white"
-                                            : "text-muted hover:bg-bg hover:text-ink"
+                                            ? "bg-accent text-white shadow-[0_3px_10px_rgba(0,122,255,0.28)]"
+                                            : "bg-fill/80 text-muted hover:bg-fill hover:text-ink"
                                     )}
                                 >
                                     <Icon className="size-3.5" />
@@ -1005,10 +1013,10 @@ function AdminWorkspace({ onLock }) {
                                     {count !== null ? (
                                         <span
                                             className={cn(
-                                                "rounded-full px-1.5 py-0.2 text-[10px]",
+                                                "rounded-full px-1.5 py-0.2 text-[10px] tabular-nums",
                                                 active
-                                                    ? "bg-white/20 text-white"
-                                                    : "bg-bg text-muted"
+                                                    ? "bg-white/25 text-white"
+                                                    : "bg-card text-muted"
                                             )}
                                         >
                                             {count}
@@ -1596,56 +1604,56 @@ function AdminWorkspace({ onLock }) {
                                                 const reactions = Object.entries(
                                                     msg.reactions || {}
                                                 );
-                                                return (
-                                                    <div
-                                                        key={msg.id}
-                                                        className="rounded-xl border border-line bg-bg/60 p-3"
-                                                    >
-                                                        <div className="flex flex-wrap items-center justify-between gap-2">
-                                                            <div className="flex items-center gap-2">
-                                                                <Avatar
-                                                                    name={userLabel(msg.senderId)}
-                                                                    src={userAvatar(msg.senderId)}
-                                                                    uid={msg.senderId}
-                                                                    size="xs"
-                                                                />
-                                                                <span className="text-xs font-bold">
-                                                                    {userLabel(msg.senderId)}
+                                            return (
+                                                <div
+                                                    key={msg.id}
+                                                    className="rounded-[16px] border border-[var(--hairline)] bg-[var(--fill-2)] p-3.5"
+                                                >
+                                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                                        <div className="flex items-center gap-2">
+                                                            <Avatar
+                                                                name={userLabel(msg.senderId)}
+                                                                src={userAvatar(msg.senderId)}
+                                                                uid={msg.senderId}
+                                                                size="xs"
+                                                            />
+                                                            <span className="text-xs font-bold text-ink">
+                                                                {userLabel(msg.senderId)}
+                                                            </span>
+                                                            {userMobile(msg.senderId) ? (
+                                                                <span className="text-[11px] text-muted">
+                                                                    ({userMobile(msg.senderId)})
                                                                 </span>
-                                                                {userMobile(msg.senderId) ? (
-                                                                    <span className="text-[11px] text-muted">
-                                                                        ({userMobile(msg.senderId)})
-                                                                    </span>
-                                                                ) : null}
-                                                            </div>
-                                                            <div className="flex items-center gap-1.5 text-[11px] text-muted">
-                                                                {msg.deletedForEveryone ? (
-                                                                    <span className="rounded-full bg-danger/15 px-2 py-0.5 text-[10px] font-semibold text-danger">
-                                                                        {msg.preservedFromVault
-                                                                            ? "Deleted in chat · Restored from Vault"
-                                                                            : "Deleted in chat"}
-                                                                    </span>
-                                                                ) : null}
-                                                                {msg.editedAt ? (
-                                                                    <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-semibold text-accent">
-                                                                        Edited
-                                                                    </span>
-                                                                ) : null}
-                                                                <span>
-                                                                    {formatDateTime(msg.createdAt)}
-                                                                </span>
-                                                            </div>
+                                                            ) : null}
                                                         </div>
+                                                        <div className="flex items-center gap-1.5 text-[11px] text-muted">
+                                                            {msg.deletedForEveryone ? (
+                                                                <span className="rounded-full bg-[var(--red-tint)] px-2 py-0.5 text-[10px] font-semibold text-danger">
+                                                                    {msg.preservedFromVault
+                                                                        ? "Deleted in chat · Restored from Vault"
+                                                                        : "Deleted in chat"}
+                                                                </span>
+                                                            ) : null}
+                                                            {msg.editedAt ? (
+                                                                <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-semibold text-accent">
+                                                                    Edited
+                                                                </span>
+                                                            ) : null}
+                                                            <span>
+                                                                {formatDateTime(msg.createdAt)}
+                                                            </span>
+                                                        </div>
+                                                    </div>
 
-                                                        {msg.replyTo ? (
-                                                            <div className="mt-2 rounded border-l-2 border-accent bg-card px-2.5 py-1 text-xs text-muted">
-                                                                Reply to{" "}
-                                                                <strong>
-                                                                    {userLabel(msg.replyTo.senderId)}
-                                                                </strong>
-                                                                : {msg.replyTo.text || msg.replyTo.type}
-                                                            </div>
-                                                        ) : null}
+                                                    {msg.replyTo ? (
+                                                        <div className="mt-2 rounded-[10px] border-l-2 border-accent bg-card px-2.5 py-1.5 text-xs text-muted">
+                                                            Reply to{" "}
+                                                            <strong className="text-ink">
+                                                                {userLabel(msg.replyTo.senderId)}
+                                                            </strong>
+                                                            : {msg.replyTo.text || msg.replyTo.type}
+                                                        </div>
+                                                    ) : null}
 
                                                         {msg.type === "image" && msg.imageUrl ? (
                                                             <div className="mt-2.5 flex items-start gap-2">
@@ -2020,15 +2028,17 @@ function StatCard({ icon: Icon, label, value, sub, onClick }) {
             type={onClick ? "button" : undefined}
             onClick={onClick}
             className={cn(
-                "panel flex flex-col items-start p-3.5 text-left transition-colors",
-                onClick ? "hover:border-accent" : ""
+                "panel flex flex-col items-start p-4 text-left transition-all",
+                onClick ? "hover:border-accent hover:-translate-y-0.5" : ""
             )}
         >
-            <span className="flex size-8 items-center justify-center rounded-lg bg-accent-soft text-accent">
-                <Icon className="size-4" />
+            <span className="flex size-9 items-center justify-center rounded-[12px] bg-accent-soft text-accent">
+                <Icon className="size-[18px]" />
             </span>
-            <p className="mt-2.5 text-2xl font-bold leading-none tabular-nums">{value}</p>
-            <p className="mt-1 text-xs font-semibold">{label}</p>
+            <p className="mt-3 text-[24px] font-bold leading-none tracking-[-0.02em] tabular-nums text-ink">
+                {value}
+            </p>
+            <p className="mt-1.5 text-xs font-semibold text-ink">{label}</p>
             {sub ? <p className="mt-0.5 text-[11px] text-muted">{sub}</p> : null}
         </Tag>
     );

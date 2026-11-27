@@ -150,7 +150,7 @@ export function VoicePlayer({ src, duration = 0, tone = "default" }) {
                         <span
                             className={cn(
                                 "block h-1.5 w-full overflow-hidden rounded-full",
-                                onAccent ? "bg-white/25" : "bg-line"
+                                onAccent ? "bg-white/25" : "bg-[var(--hairline)]"
                             )}
                         >
                             <span

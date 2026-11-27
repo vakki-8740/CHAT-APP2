@@ -1,22 +1,8 @@
-import { Ban, Copy, Pencil, Reply, Trash2, Users, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Copy, EditPencil, Reply, Trash } from "iconoir-react";
+import { Ban, Users } from "lucide-react";
 import { MAX_REACTIONS_PER_USER, REACTION_PALETTE, userReactionsFor } from "../utils/emoji";
 import { cn } from "../utils/cn";
-
-function Action({ icon: Icon, label, onClick, danger = false }) {
-    return (
-        <button
-            type="button"
-            onClick={onClick}
-            className={cn(
-                "flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left text-sm font-medium transition-colors",
-                danger ? "text-danger hover:bg-danger/10" : "text-ink hover:bg-accent-soft"
-            )}
-        >
-            <Icon className="size-4 shrink-0" />
-            <span>{label}</span>
-        </button>
-    );
-}
 
 export function MessageMenu({
     message,
@@ -31,6 +17,24 @@ export function MessageMenu({
     onDeleteForEveryone,
     onDeletePermanently
 }) {
+    const [visible, setVisible] = useState(false);
+
+    useEffect(() => {
+        if (!message) {
+            setVisible(false);
+            return undefined;
+        }
+        const raf = requestAnimationFrame(() => setVisible(true));
+        const onKey = (event) => {
+            if (event.key === "Escape") onClose?.();
+        };
+        window.addEventListener("keydown", onKey);
+        return () => {
+            cancelAnimationFrame(raf);
+            window.removeEventListener("keydown", onKey);
+        };
+    }, [message, onClose]);
+
     if (!message) return null;
 
     const deleted = Boolean(message.deletedForEveryone);
@@ -39,25 +43,96 @@ export function MessageMenu({
     const canCopy = !deleted && message.type === "text" && Boolean(message.text);
     const canEdit = mine && !deleted && message.type === "text";
 
+    const actions = [
+        ...(!deleted
+            ? [
+                  {
+                      key: "reply",
+                      label: "Reply",
+                      tone: "primary",
+                      icon: <Reply width={20} height={20} strokeWidth={1.9} color="#007AFF" />,
+                      onClick: onReply
+                  }
+              ]
+            : []),
+        ...(canCopy
+            ? [
+                  {
+                      key: "copy",
+                      label: "Copy text",
+                      tone: "primary",
+                      icon: <Copy width={20} height={20} strokeWidth={1.9} color="#5AC8FA" />,
+                      onClick: onCopy
+                  }
+              ]
+            : []),
+        ...(canEdit
+            ? [
+                  {
+                      key: "edit",
+                      label: "Edit message",
+                      tone: "primary",
+                      icon: <EditPencil width={20} height={20} strokeWidth={1.9} color="#FF9500" />,
+                      onClick: onEdit
+                  }
+              ]
+            : []),
+        {
+            key: "delete-me",
+            label: "Delete for me",
+            tone: "danger",
+            icon: <Ban className="size-[19px]" strokeWidth={1.9} color="#FF3B30" />,
+            onClick: onDeleteForMe
+        },
+        ...(mine && deleted
+            ? [
+                  {
+                      key: "delete-permanent",
+                      label: "Delete permanently",
+                      tone: "danger",
+                      icon: <Trash width={20} height={20} strokeWidth={1.9} color="#FF3B30" />,
+                      onClick: onDeletePermanently
+                  }
+              ]
+            : []),
+        ...(mine && !deleted
+            ? [
+                  {
+                      key: "delete-everyone",
+                      label: "Delete for everyone",
+                      tone: "danger",
+                      icon: <Users className="size-[19px]" strokeWidth={1.9} color="#FF3B30" />,
+                      onClick: onDeleteForEveryone
+                  }
+              ]
+            : [])
+    ];
+
     return (
-        <div
-            className="fixed inset-0 z-[65] flex items-end justify-center bg-black/45 sm:items-center sm:p-4"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Message actions"
-            onMouseDown={onClose}
-        >
-            <div
-                className="animate-fade-in w-full max-w-sm rounded-t-2xl border border-line bg-card pb-[env(safe-area-inset-bottom)] shadow-sheet sm:rounded-xl"
-                onMouseDown={(event) => event.stopPropagation()}
-            >
-                <div className="flex justify-center pt-2 sm:hidden">
-                    <span className="h-1 w-9 rounded-full bg-line" />
+        <div className={cn("sheet-layer", visible && "is-on")}>
+            <button
+                type="button"
+                className="sheet-backdrop"
+                aria-label="Close menu"
+                onClick={onClose}
+            />
+            <div className="sheet" role="dialog" aria-modal="true" aria-label="Message actions">
+                <div className="sheet-grabber" />
+
+                <div className="sheet-head">
+                    <p className="sheet-title">{mine ? "Your message" : "Message options"}</p>
+                    <p className="sheet-subtitle">
+                        {deleted
+                            ? "This message was deleted"
+                            : mine
+                              ? "React, reply, edit or remove this message"
+                              : "React, reply, copy or remove from your view"}
+                    </p>
                 </div>
 
                 {!deleted ? (
-                    <div className="border-b border-line py-3">
-                        <p className="mb-2 px-4 text-xs font-semibold text-muted">
+                    <div className="border-b border-[var(--hairline-soft)] py-2.5">
+                        <p className="mb-1.5 px-4 text-[11px] font-semibold uppercase tracking-[0.04em] text-muted">
                             Reactions · {currentReactions.length}/{MAX_REACTIONS_PER_USER}
                         </p>
                         <div className="scrollbar-thin flex snap-x flex-nowrap items-center gap-1 overflow-x-auto overscroll-x-contain px-3 pb-1 select-none">
@@ -73,7 +148,7 @@ export function MessageMenu({
                                             "flex size-10 shrink-0 snap-start items-center justify-center rounded-full text-xl transition-transform hover:scale-110 disabled:cursor-not-allowed disabled:opacity-35",
                                             selected
                                                 ? "bg-accent-soft ring-1 ring-accent"
-                                                : "hover:bg-bg"
+                                                : "hover:bg-fill"
                                         )}
                                         aria-label={`${selected ? "Remove" : "React with"} ${emoji}`}
                                         aria-pressed={selected}
@@ -86,43 +161,23 @@ export function MessageMenu({
                     </div>
                 ) : null}
 
-                <div className="p-2">
-                    {!deleted ? <Action icon={Reply} label="Reply" onClick={onReply} /> : null}
-                    {canCopy ? <Action icon={Copy} label="Copy text" onClick={onCopy} /> : null}
-                    {canEdit ? <Action icon={Pencil} label="Edit message" onClick={onEdit} /> : null}
-                    <Action
-                        icon={Ban}
-                        label="Delete for me"
-                        onClick={onDeleteForMe}
-                        danger
-                    />
-                    {mine && deleted ? (
-                        <Action
-                            icon={Trash2}
-                            label="Delete permanently"
-                            onClick={onDeletePermanently}
-                            danger
-                        />
-                    ) : null}
-                    {mine && !deleted ? (
-                        <Action
-                            icon={Users}
-                            label="Delete for everyone"
-                            onClick={onDeleteForEveryone}
-                            danger
-                        />
-                    ) : null}
+                <div className="sheet-group">
+                    {actions.map((action) => (
+                        <button
+                            key={action.key}
+                            type="button"
+                            className={`sheet-action tone-${action.tone}`}
+                            onClick={action.onClick}
+                        >
+                            <span className="sheet-icon">{action.icon}</span>
+                            <span className="sheet-label">{action.label}</span>
+                        </button>
+                    ))}
                 </div>
 
-                <div className="border-t border-line p-2">
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        className="flex w-full items-center justify-center gap-2 rounded-md px-3 py-2.5 text-sm font-semibold text-muted hover:bg-bg hover:text-ink"
-                    >
-                        <X className="size-4" /> Close
-                    </button>
-                </div>
+                <button type="button" className="sheet-cancel" onClick={onClose}>
+                    Cancel
+                </button>
             </div>
         </div>
     );

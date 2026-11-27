@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { Download, X } from "lucide-react";
+import { Download, Xmark } from "iconoir-react";
 import { extensionForMime } from "../utils/files";
 import { dataUrlToObjectUrl } from "../utils/media";
+import { cn } from "../utils/cn";
 
 function downloadExtension(src) {
     if (typeof src !== "string" || !src.startsWith("data:")) return "jpg";
@@ -12,25 +13,29 @@ function downloadExtension(src) {
 
 export function ImageLightbox({ src, onClose }) {
     const [downloadHref, setDownloadHref] = useState("");
+    const [visible, setVisible] = useState(false);
 
     useEffect(() => {
         if (!src) {
             setDownloadHref("");
+            setVisible(false);
             return undefined;
         }
+        const raf = requestAnimationFrame(() => setVisible(true));
         if (/^https?:\/\//i.test(src)) {
             setDownloadHref(src);
-            return undefined;
+            return () => cancelAnimationFrame(raf);
         }
         if (src.startsWith("data:image/")) {
             const objectUrl = dataUrlToObjectUrl(src);
             setDownloadHref(objectUrl || src);
             return () => {
+                cancelAnimationFrame(raf);
                 if (objectUrl) URL.revokeObjectURL(objectUrl);
             };
         }
         setDownloadHref("");
-        return undefined;
+        return () => cancelAnimationFrame(raf);
     }, [src]);
 
     useEffect(() => {
@@ -47,39 +52,38 @@ export function ImageLightbox({ src, onClose }) {
 
     return (
         <div
-            className="fixed inset-0 z-[80] flex items-center justify-center bg-black/90 p-4"
+            className={cn("lightbox", visible && "is-on")}
             role="dialog"
             aria-modal="true"
             aria-label="Photo preview"
             onMouseDown={onClose}
         >
-            <div className="absolute right-3 top-3 flex gap-2">
+            <div className="lb-top" onMouseDown={(event) => event.stopPropagation()}>
+                <button
+                    type="button"
+                    onClick={onClose}
+                    className="lb-btn"
+                    aria-label="Close image"
+                >
+                    <Xmark width={18} height={18} strokeWidth={2.2} color="#111" />
+                </button>
                 {downloadHref ? (
                     <a
+                        className="lb-btn"
                         href={downloadHref}
                         download={`photo.${downloadExtension(src)}`}
                         target={isHttp ? "_blank" : undefined}
                         rel={isHttp ? "noreferrer" : undefined}
-                        className="flex size-10 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20"
                         aria-label="Download image"
-                        onMouseDown={(event) => event.stopPropagation()}
                     >
-                        <Download className="size-5" />
+                        <Download width={17} height={17} strokeWidth={2} color="#007AFF" />
                     </a>
                 ) : null}
-                <button
-                    type="button"
-                    onClick={onClose}
-                    className="flex size-10 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20"
-                    aria-label="Close photo"
-                >
-                    <X className="size-5" />
-                </button>
             </div>
             <img
                 src={src}
                 alt="Shared photo preview"
-                className="max-h-[85dvh] max-w-full rounded-lg object-contain"
+                className="lb-img"
                 onMouseDown={(event) => event.stopPropagation()}
             />
         </div>

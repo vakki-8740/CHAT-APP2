@@ -9,7 +9,7 @@ function initialTheme() {
     } catch {
         /* ignore */
     }
-    return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    return "light";
 }
 
 export function ThemeProvider({ children }) {
@@ -17,6 +17,10 @@ export function ThemeProvider({ children }) {
 
     useEffect(() => {
         document.documentElement.setAttribute("data-theme", theme);
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) {
+            meta.setAttribute("content", theme === "dark" ? "#1c1c1e" : "#ffffff");
+        }
         try {
             localStorage.setItem("theme", theme);
         } catch {

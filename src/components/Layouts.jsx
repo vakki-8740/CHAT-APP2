@@ -18,23 +18,37 @@ export function ProtectedLayout() {
         return () => document.documentElement.style.removeProperty("--app-font-family");
     }, [appFont]);
 
-    if (loading) return <LoadingScreen label="Signing you in…" />;
+    if (loading) {
+        return (
+            <div className="app-shell">
+                <div className="chat-card justify-center">
+                    <LoadingScreen label="Signing you in…" />
+                </div>
+            </div>
+        );
+    }
     if (!firebaseUser) return <Navigate to="/login" replace />;
 
     if (profileError) {
         return (
-            <div className="app-frame">
-                <div className="mx-auto max-w-md">
-                    <ErrorState
-                        title="Profile unavailable"
-                        message={profileError}
-                        onRetry={refreshProfile}
-                        retryLabel="Reload profile"
-                    />
-                    <div className="flex justify-center">
-                        <button type="button" className="btn btn-secondary btn-sm" onClick={logout}>
-                            <LogOut className="size-4" /> Sign out
-                        </button>
+            <div className="app-shell">
+                <div className="chat-card justify-center px-4">
+                    <div className="mx-auto w-full max-w-md">
+                        <ErrorState
+                            title="Profile unavailable"
+                            message={profileError}
+                            onRetry={refreshProfile}
+                            retryLabel="Reload profile"
+                        />
+                        <div className="mt-2 flex justify-center">
+                            <button
+                                type="button"
+                                className="btn btn-secondary btn-sm"
+                                onClick={logout}
+                            >
+                                <LogOut className="size-4" /> Sign out
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -51,9 +65,13 @@ export function ProtectedLayout() {
 
 export function TabLayout() {
     return (
-        <div className="app-frame pb-24">
-            <Outlet />
-            <BottomNav />
+        <div className="app-shell-wrap">
+            <div className="app-frame">
+                <div className="tab-scroll">
+                    <Outlet />
+                </div>
+                <BottomNav />
+            </div>
         </div>
     );
 }

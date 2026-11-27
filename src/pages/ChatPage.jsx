@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, CalendarDays, MessageSquare, WifiOff, X } from "lucide-react";
+import { ArrowLeft, Calendar, NavArrowDown, Xmark } from "iconoir-react";
+import { MessageSquare, WifiOff } from "lucide-react";
 import { Avatar } from "../components/Avatar";
 import { ChatBubble } from "../components/ChatBubble";
 import { DayDivider } from "../components/DayDivider";
 import { CallButton } from "../components/CallButton";
+import { ThemeToggle } from "../components/ThemeToggle";
 import { MessageComposer } from "../components/MessageComposer";
 import { MessageMenu } from "../components/MessageMenu";
 import { ConfirmDialog } from "../components/ConfirmDialog";
@@ -21,7 +23,6 @@ import { validateFile } from "../utils/validation";
 import { playSound } from "../utils/sounds";
 import { toggleUserReaction } from "../utils/emoji";
 import { dateFromKey, formatDayLabel, localDateKey, toDate } from "../utils/format";
-import { cn } from "../utils/cn";
 
 const INITIAL_MESSAGES_LIMIT = 50;
 
@@ -38,7 +39,15 @@ export default function ChatPage() {
     const [messageDays, setMessageDays] = useState([]);
     const [daysLoading, setDaysLoading] = useState(false);
     const [daysError, setDaysError] = useState("");
-    const { chat, messages, loading, error, retry, applyReactionPatch, clearReactionPatch } = useThread(chatService, uid, peerUid, {
+    const {
+        chat,
+        messages,
+        loading,
+        error,
+        retry,
+        applyReactionPatch,
+        clearReactionPatch
+    } = useThread(chatService, uid, peerUid, {
         messageDate: selectedDate,
         messageLimit: selectedDate ? 500 : INITIAL_MESSAGES_LIMIT
     });
@@ -52,7 +61,9 @@ export default function ChatPage() {
     const [lightbox, setLightbox] = useState("");
     const [pending, setPending] = useState([]);
     const [uploading, setUploading] = useState(false);
+    const [nearBottom, setNearBottom] = useState(true);
 
+    const scrollRef = useRef(null);
     const bottomRef = useRef(null);
     const previousCount = useRef(0);
     const typingTimer = useRef(null);
@@ -76,6 +87,7 @@ export default function ChatPage() {
         setMessageDays([]);
         setDaysError("");
         setDaysLoading(false);
+        setNearBottom(true);
         dayRequest.current += 1;
         previousCount.current = 0;
     }, [peerUid]);
@@ -148,13 +160,44 @@ export default function ChatPage() {
         if (loading) return;
         const total = messages.length + pending.length;
         if (total !== previousCount.current) {
-            bottomRef.current?.scrollIntoView({
-                block: "end",
-                behavior: previousCount.current === 0 ? "auto" : "smooth"
-            });
+            const initial = previousCount.current === 0;
+            if (initial || nearBottom) {
+                bottomRef.current?.scrollIntoView({
+                    block: "end",
+                    behavior: initial ? "auto" : "smooth"
+                });
+            }
             previousCount.current = total;
         }
-    }, [messages.length, pending.length, loading]);
+    }, [messages.length, pending.length, loading, nearBottom]);
+
+    const handleScroll = useCallback(() => {
+        const el = scrollRef.current;
+        if (!el) return;
+        const gap = el.scrollHeight - el.scrollTop - el.clientHeight;
+        setNearBottom(gap < 140);
+    }, []);
+
+    const scrollToBottom = useCallback((smooth = true) => {
+        bottomRef.current?.scrollIntoView({
+            block: "end",
+            behavior: smooth ? "smooth" : "auto"
+        });
+    }, []);
+
+    const scrollToMessage = useCallback((id) => {
+        if (!id) return;
+        const target = document.getElementById(`msg-${id}`);
+        if (!target) return;
+        target.scrollIntoView({ behavior: "smooth", block: "center" });
+        const bubble = target.querySelector(".bubble");
+        if (bubble) {
+            bubble.classList.remove("is-flash");
+            void bubble.offsetWidth;
+            bubble.classList.add("is-flash");
+            window.setTimeout(() => bubble.classList.remove("is-flash"), 1200);
+        }
+    }, []);
 
     const visibleMessages = useMemo(
         () =>
@@ -369,9 +412,6 @@ export default function ChatPage() {
             return;
         }
 
-        // Instant feedback: the emoji shows on the very next frame while the
-        // Firestore write happens in the background. No Telegram alert is
-        // sent for reactions - only the in-app toast in NotificationSounds.
         applyReactionPatch(message.id, uid, toggled.reactionMap);
         setMenuMessage((current) =>
             current?.id === message.id
@@ -458,84 +498,76 @@ export default function ChatPage() {
 
     if (error) {
         return (
-            <div className="app-frame">
-                <ChatHeader peer={peer} online={false} subtitle="Private chat" />
-                <ErrorState
-                    title="Could not open this chat"
-                    message={error}
-                    onRetry={retry}
-                    retryLabel="Try again"
-                />
+            <div className="app-shell">
+                <div className="chat-card">
+                    <ChatHeader
+                        peer={peer}
+                        online={false}
+                        subtitle="Private chat"
+                        datePickerOpen={false}
+                        onToggleDatePicker={() => {}}
+                    />
+                    <div className="flex flex-1 items-center justify-center">
+                        <ErrorState
+                            title="Could not open this chat"
+                            message={error}
+                            onRetry={retry}
+                            retryLabel="Try again"
+                        />
+                    </div>
+                </div>
             </div>
         );
     }
 
+    const online = isOnline(peer);
+
     return (
-        <div className="app-frame flex h-[100dvh] flex-col">
-            <ChatHeader
-                peer={peer}
-                online={isOnline(peer)}
-                typing={peerTyping}
-                subtitle={
-                    peerError
-                        ? "Profile unavailable"
-                        : peer
-                          ? isOnline(peer)
-                              ? "Online"
-                              : peer.bio || "Private chat"
-                          : "Loading…"
-                }
-            />
+        <div className="app-shell">
+            <div className="chat-card relative">
+                <ChatHeader
+                    peer={peer}
+                    online={online}
+                    typing={peerTyping}
+                    subtitle={
+                        peerError
+                            ? "Profile unavailable"
+                            : peer
+                              ? online
+                                  ? "Online"
+                                  : peer.bio || "Offline"
+                              : "Loading…"
+                    }
+                    datePickerOpen={datePickerOpen}
+                    onToggleDatePicker={toggleDatePicker}
+                />
 
-            <div className="flex-1 overflow-y-auto overscroll-contain px-3 py-3 scrollbar-thin">
-                <div className="mx-auto mb-3 flex w-full max-w-xl flex-col items-center gap-2">
-                    <div className="flex flex-wrap items-center justify-center gap-2">
-                        {selectedDate ? (
-                            <button
-                                type="button"
-                                onClick={showLatestMessages}
-                                className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-3 py-1.5 text-xs font-semibold text-muted transition-colors hover:text-accent"
-                            >
-                                <ArrowLeft className="size-3.5" /> Latest messages
-                            </button>
-                        ) : null}
-                        <button
-                            type="button"
-                            onClick={toggleDatePicker}
-                            aria-expanded={datePickerOpen}
-                            className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-3 py-1.5 text-xs font-semibold text-ink shadow-sm transition-colors hover:border-accent/50 hover:text-accent"
-                        >
-                            <CalendarDays className="size-3.5" />
-                            {selectedDate
-                                ? `Viewing ${formatDayLabel(dateFromKey(selectedDate))}`
-                                : "Browse chat by date"}
-                            {datePickerOpen ? <X className="size-3.5" /> : null}
-                        </button>
-                    </div>
-
-                    {datePickerOpen ? (
-                        <section className="w-full max-w-sm rounded-xl border border-line bg-card p-3 shadow-card">
+                {datePickerOpen ? (
+                    <div className="border-b border-[var(--hairline-soft)] bg-card px-4 py-3 animate-fade-in">
+                        <div className="mx-auto max-w-md rounded-[16px] border border-[var(--hairline)] bg-[var(--fill-2)] p-3">
                             <div className="flex items-center justify-between gap-2">
                                 <div>
-                                    <h2 className="text-xs font-bold">Choose a day</h2>
-                                    <p className="mt-0.5 text-2xs text-muted">
-                                        Only that day’s messages will be shown.
+                                    <h2 className="text-[13px] font-semibold text-ink">
+                                        Browse chat by day
+                                    </h2>
+                                    <p className="text-[11.5px] text-muted">
+                                        Select a day to jump directly to its messages.
                                     </p>
                                 </div>
                                 <button
                                     type="button"
                                     onClick={() => setDatePickerOpen(false)}
-                                    className="flex size-8 shrink-0 items-center justify-center rounded-full text-muted hover:bg-bg hover:text-ink"
+                                    className="flex size-7 items-center justify-center rounded-full bg-fill text-muted hover:text-ink"
                                     aria-label="Close date list"
                                 >
-                                    <X className="size-4" />
+                                    <Xmark width={15} height={15} strokeWidth={2.2} />
                                 </button>
                             </div>
 
                             {daysLoading ? (
                                 <LoadingScreen inline label="Finding chat dates…" />
                             ) : daysError ? (
-                                <div className="mt-3 flex items-center justify-between gap-2 rounded-lg bg-danger/5 px-3 py-2 text-xs text-danger">
+                                <div className="mt-2.5 flex items-center justify-between gap-2 rounded-[10px] bg-[var(--red-tint)] px-3 py-2 text-xs text-danger">
                                     <span>{daysError}</span>
                                     <button
                                         type="button"
@@ -546,200 +578,264 @@ export default function ChatPage() {
                                     </button>
                                 </div>
                             ) : messageDays.length ? (
-                                <div className="mt-3 max-h-56 space-y-1 overflow-y-auto scrollbar-thin">
+                                <div className="mt-2.5 max-h-52 space-y-1 overflow-y-auto scrollbar-thin">
                                     {messageDays.map((day) => (
                                         <button
                                             key={day.date}
                                             type="button"
                                             onClick={() => chooseMessageDay(day.date)}
                                             aria-pressed={selectedDate === day.date}
-                                            className={`flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-xs transition-colors ${
+                                            className={`flex w-full items-center justify-between gap-3 rounded-[10px] px-3 py-2 text-left text-xs transition-colors ${
                                                 selectedDate === day.date
-                                                    ? "bg-accent-soft text-accent"
-                                                    : "hover:bg-bg"
+                                                    ? "bg-accent text-white"
+                                                    : "bg-card text-ink hover:bg-fill"
                                             }`}
                                         >
                                             <span className="font-semibold">
                                                 {formatDayLabel(dateFromKey(day.date))}
                                             </span>
-                                            <span className="shrink-0 text-2xs text-muted">
-                                                {day.count} {day.count === 1 ? "message" : "messages"}
+                                            <span
+                                                className={`shrink-0 text-[11px] ${
+                                                    selectedDate === day.date
+                                                        ? "text-white/80"
+                                                        : "text-muted"
+                                                }`}
+                                            >
+                                                {day.count}{" "}
+                                                {day.count === 1 ? "message" : "messages"}
                                             </span>
                                         </button>
                                     ))}
                                 </div>
                             ) : (
-                                <p className="mt-3 rounded-lg bg-bg px-3 py-2 text-xs text-muted">
+                                <p className="mt-2.5 rounded-[10px] bg-card px-3 py-2 text-xs text-muted">
                                     No earlier chat dates found.
                                 </p>
                             )}
-                        </section>
-                    ) : null}
-                </div>
+                        </div>
+                    </div>
+                ) : null}
 
-                {loading ? (
-                    <LoadingScreen inline label="Loading messages…" />
-                ) : combined.length === 0 ? (
-                    selectedDate ? (
-                        <div className="flex h-[60%] flex-col items-center justify-center gap-2 px-6 text-center">
-                            <span className="flex size-12 items-center justify-center rounded-full bg-accent-soft text-accent">
-                                <CalendarDays className="size-6" />
-                            </span>
-                            <p className="text-sm font-semibold">
-                                No messages on {formatDayLabel(dateFromKey(selectedDate))}
-                            </p>
-                            <button
-                                type="button"
-                                onClick={showLatestMessages}
-                                className="mt-1 text-xs font-semibold text-accent hover:underline"
-                            >
-                                Back to latest messages
-                            </button>
-                        </div>
-                    ) : (
-                        <div className="flex h-[60%] flex-col items-center justify-center gap-2 px-6 text-center">
-                            <span className="flex size-12 items-center justify-center rounded-full bg-accent-soft text-accent">
-                                <MessageSquare className="size-6" />
-                            </span>
-                            <p className="text-sm font-semibold">
-                                No messages yet with {peer?.displayName || "this user"}
-                            </p>
-                            <p className="text-xs text-muted">
-                                Send the first message to start the conversation.
-                            </p>
-                        </div>
-                    )
-                ) : (
-                    <>
-                        {peerError ? (
-                            <div className="mb-3 flex items-center gap-2 rounded-md border border-warn/30 bg-warn/10 px-3 py-2 text-xs text-warn">
-                                <WifiOff className="size-3.5 shrink-0" /> {peerError}
+                <div
+                    ref={scrollRef}
+                    onScroll={handleScroll}
+                    className="msg-scroll scrollbar-thin"
+                >
+                    <div className="msg-inner">
+                        {selectedDate ? (
+                            <div className="mb-2 flex justify-center">
+                                <button
+                                    type="button"
+                                    onClick={showLatestMessages}
+                                    className="inline-flex items-center gap-1.5 rounded-full bg-fill px-3.5 py-1.5 text-[12px] font-semibold text-accent transition-colors hover:bg-[var(--hairline)]"
+                                >
+                                    <ArrowLeft width={13} height={13} strokeWidth={2.2} />
+                                    <span>
+                                        {formatDayLabel(dateFromKey(selectedDate))} · Back to latest
+                                    </span>
+                                </button>
                             </div>
                         ) : null}
-                        <div className="space-y-2.5">
-                            {combined.map((message, index) => {
-                                const previous = combined[index - 1];
-                                const currentDay = toDate(message.createdAt)?.toDateString();
-                                const previousDay = toDate(previous?.createdAt)?.toDateString();
-                                const showDay = index === 0 || currentDay !== previousDay;
-                                const messageDate = toDate(message.createdAt);
-                                const seen =
-                                    !message.status &&
-                                    Boolean(peerReadAt) &&
-                                    Boolean(messageDate) &&
-                                    messageDate <= peerReadAt;
-                                return (
-                                    <div key={message.id}>
-                                        {showDay ? (
-                                            <DayDivider value={message.createdAt} />
-                                        ) : null}
-                                        <ChatBubble
-                                            message={message}
-                                            mine={message.senderId === uid}
-                                            currentUid={uid}
-                                            peer={peer}
-                                            resolveName={resolveName}
-                                            seen={seen}
-                                            onMenu={setMenuMessage}
-                                            onOpenImage={setLightbox}
-                                            onRetry={(item) => deliver(item)}
-                                            onReact={(emoji) => handleReact(message, emoji)}
-                                        />
+
+                        {loading ? (
+                            <LoadingScreen inline label="Loading messages…" />
+                        ) : combined.length === 0 ? (
+                            selectedDate ? (
+                                <div className="empty-state py-16">
+                                    <span className="empty-icon">
+                                        <Calendar width={26} height={26} strokeWidth={1.8} />
+                                    </span>
+                                    <p className="empty-title">
+                                        No messages on {formatDayLabel(dateFromKey(selectedDate))}
+                                    </p>
+                                    <button
+                                        type="button"
+                                        onClick={showLatestMessages}
+                                        className="btn btn-outline btn-sm mt-3"
+                                    >
+                                        Back to latest messages
+                                    </button>
+                                </div>
+                            ) : (
+                                <div className="empty-state py-16">
+                                    <span className="empty-icon">
+                                        <MessageSquare className="size-6" strokeWidth={1.8} />
+                                    </span>
+                                    <p className="empty-title">
+                                        Say hello to {peer?.displayName || "this user"}
+                                    </p>
+                                    <p className="empty-text mt-1">
+                                        Send the first message or photo to start the conversation.
+                                    </p>
+                                </div>
+                            )
+                        ) : (
+                            <>
+                                {peerError ? (
+                                    <div className="mb-3 flex items-center gap-2 rounded-[12px] border border-warn/30 bg-[var(--orange-tint)] px-3 py-2 text-xs text-warn">
+                                        <WifiOff className="size-3.5 shrink-0" /> {peerError}
                                     </div>
-                                );
-                            })}
-                        </div>
+                                ) : null}
+
+                                {combined.map((message, index) => {
+                                    const previous = combined[index - 1];
+                                    const next = combined[index + 1];
+                                    const currentDay = toDate(message.createdAt)?.toDateString();
+                                    const previousDay = toDate(previous?.createdAt)?.toDateString();
+                                    const nextDay = toDate(next?.createdAt)?.toDateString();
+                                    const showDay = index === 0 || currentDay !== previousDay;
+
+                                    const isFirstInGroup =
+                                        showDay ||
+                                        !previous ||
+                                        previous.senderId !== message.senderId;
+                                    const isLastInGroup =
+                                        !next ||
+                                        currentDay !== nextDay ||
+                                        next.senderId !== message.senderId;
+
+                                    const messageDate = toDate(message.createdAt);
+                                    const seen =
+                                        !message.status &&
+                                        Boolean(peerReadAt) &&
+                                        Boolean(messageDate) &&
+                                        messageDate <= peerReadAt;
+
+                                    return (
+                                        <div key={message.id}>
+                                            {showDay ? (
+                                                <DayDivider value={message.createdAt} />
+                                            ) : null}
+                                            <ChatBubble
+                                                message={message}
+                                                mine={message.senderId === uid}
+                                                currentUid={uid}
+                                                resolveName={resolveName}
+                                                seen={seen}
+                                                isFirstInGroup={isFirstInGroup}
+                                                isLastInGroup={isLastInGroup}
+                                                onMenu={setMenuMessage}
+                                                onOpenImage={setLightbox}
+                                                onQuoteClick={scrollToMessage}
+                                                onRetry={(item) => deliver(item)}
+                                                onReact={(emoji) => handleReact(message, emoji)}
+                                            />
+                                        </div>
+                                    );
+                                })}
+
+                                {peerTyping ? (
+                                    <div className="row them group-start">
+                                        <div className="bubble bubble-them tail">
+                                            <div className="typing" aria-label="Typing">
+                                                <span />
+                                                <span />
+                                                <span />
+                                            </div>
+                                        </div>
+                                    </div>
+                                ) : null}
+                            </>
+                        )}
                         <div ref={bottomRef} className="h-1" />
-                    </>
-                )}
+                    </div>
+                </div>
+
+                {!nearBottom ? (
+                    <button
+                        type="button"
+                        onClick={() => scrollToBottom(true)}
+                        className="scroll-fab"
+                        aria-label="Scroll to latest messages"
+                    >
+                        <NavArrowDown width={18} height={18} strokeWidth={2.2} color="#007AFF" />
+                    </button>
+                ) : null}
+
+                <MessageComposer
+                    value={draft}
+                    onChange={handleDraftChange}
+                    onSend={handleSend}
+                    onImageSelected={handleImage}
+                    replyTo={replyTo}
+                    onCancelReply={() => setReplyTo(null)}
+                    editing={editing}
+                    onCancelEdit={() => {
+                        setEditing(null);
+                        setDraft("");
+                    }}
+                    currentUid={uid}
+                    peerName={peer?.displayName || "this user"}
+                    disabled={uploading}
+                />
+
+                <MessageMenu
+                    message={menuMessage}
+                    mine={menuMessage?.senderId === uid}
+                    currentUid={uid}
+                    onClose={() => setMenuMessage(null)}
+                    onReply={() => handleReply(menuMessage)}
+                    onEdit={() => handleEdit(menuMessage)}
+                    onCopy={() => handleCopy(menuMessage)}
+                    onReact={(emoji) => handleReact(menuMessage, emoji)}
+                    onDeleteForMe={() => {
+                        setMenuMessage(null);
+                        setConfirm({ message: menuMessage, scope: "me" });
+                    }}
+                    onDeleteForEveryone={() => {
+                        setMenuMessage(null);
+                        setConfirm({ message: menuMessage, scope: "everyone" });
+                    }}
+                    onDeletePermanently={() => {
+                        setMenuMessage(null);
+                        setConfirm({ message: menuMessage, scope: "permanent" });
+                    }}
+                />
+
+                <ConfirmDialog
+                    open={Boolean(confirm)}
+                    title={
+                        confirm?.scope === "permanent"
+                            ? "Delete permanently?"
+                            : confirm?.scope === "everyone"
+                              ? "Delete for everyone?"
+                              : "Delete message?"
+                    }
+                    description={
+                        confirm?.scope === "permanent"
+                            ? "This deleted message will be removed from both chats with no trace."
+                            : confirm?.scope === "everyone"
+                              ? `This message will be removed for you and ${
+                                    peer?.displayName || "the other person"
+                                }. This cannot be undone.`
+                              : "This message will be removed only from your view. The other person will still see it."
+                    }
+                    confirmLabel={
+                        confirm?.scope === "permanent"
+                            ? "Delete permanently"
+                            : confirm?.scope === "everyone"
+                              ? "Delete for everyone"
+                              : "Delete for me"
+                    }
+                    busy={confirmBusy}
+                    onConfirm={handleDelete}
+                    onCancel={() => setConfirm(null)}
+                />
+
+                <ImageLightbox src={lightbox} onClose={() => setLightbox("")} />
             </div>
-
-            <MessageComposer
-                value={draft}
-                onChange={handleDraftChange}
-                onSend={handleSend}
-                onImageSelected={handleImage}
-                replyTo={replyTo}
-                onCancelReply={() => setReplyTo(null)}
-                editing={editing}
-                onCancelEdit={() => {
-                    setEditing(null);
-                    setDraft("");
-                }}
-                currentUid={uid}
-                peerName={peer?.displayName || "this user"}
-                disabled={uploading}
-            />
-
-            <MessageMenu
-                message={menuMessage}
-                mine={menuMessage?.senderId === uid}
-                currentUid={uid}
-                onClose={() => setMenuMessage(null)}
-                onReply={() => handleReply(menuMessage)}
-                onEdit={() => handleEdit(menuMessage)}
-                onCopy={() => handleCopy(menuMessage)}
-                onReact={(emoji) => handleReact(menuMessage, emoji)}
-                onDeleteForMe={() => {
-                    setMenuMessage(null);
-                    setConfirm({ message: menuMessage, scope: "me" });
-                }}
-                onDeleteForEveryone={() => {
-                    setMenuMessage(null);
-                    setConfirm({ message: menuMessage, scope: "everyone" });
-                }}
-                onDeletePermanently={() => {
-                    setMenuMessage(null);
-                    setConfirm({ message: menuMessage, scope: "permanent" });
-                }}
-            />
-
-            <ConfirmDialog
-                open={Boolean(confirm)}
-                title={
-                    confirm?.scope === "permanent"
-                        ? "Delete permanently?"
-                        : confirm?.scope === "everyone"
-                          ? "Delete for everyone?"
-                          : "Delete message?"
-                }
-                description={
-                    confirm?.scope === "permanent"
-                        ? `This deleted message will be removed from both chats with no trace.`
-                        : confirm?.scope === "everyone"
-                          ? `This message will be removed for you and ${
-                                peer?.displayName || "the other person"
-                            }. This cannot be undone.`
-                          : "This message will be removed only from your view. The other person will still see it."
-                }
-                confirmLabel={
-                    confirm?.scope === "permanent"
-                        ? "Delete permanently"
-                        : confirm?.scope === "everyone"
-                          ? "Delete for everyone"
-                          : "Delete for me"
-                }
-                busy={confirmBusy}
-                onConfirm={handleDelete}
-                onCancel={() => setConfirm(null)}
-            />
-
-            <ImageLightbox src={lightbox} onClose={() => setLightbox("")} />
         </div>
     );
 }
 
-function ChatHeader({ peer, online, typing, subtitle }) {
+function ChatHeader({ peer, online, typing, subtitle, datePickerOpen, onToggleDatePicker }) {
     return (
-        <header className="safe-top sticky top-0 z-20 border-b border-line bg-card/95 backdrop-blur">
-            <div className="flex items-center gap-2.5 px-2 py-2">
-                <Link
-                    to="/"
-                    className="flex size-9 shrink-0 items-center justify-center rounded-full text-ink hover:bg-accent-soft hover:text-accent"
-                    aria-label="Back to chats"
-                >
-                    <ArrowLeft className="size-5" />
-                </Link>
+        <header className="chat-header">
+            <Link to="/" className="header-back" aria-label="Back to chats">
+                <ArrowLeft width={22} height={22} strokeWidth={2} color="#007AFF" />
+            </Link>
+
+            <div className="header-person">
                 <Avatar
                     name={peer?.displayName}
                     src={peer?.photoURL}
@@ -747,20 +843,39 @@ function ChatHeader({ peer, online, typing, subtitle }) {
                     size="sm"
                     online={online}
                 />
-                <div className="min-w-0 flex-1">
-                    <p className="truncate text-[15px] font-bold leading-tight">
-                        {peer?.displayName || "Chat"}
-                    </p>
-                    <p
-                        className={cn(
-                            "truncate text-2xs",
-                            typing ? "font-semibold text-accent" : "text-muted"
+                <div className="header-text">
+                    <h1 className="header-name">{peer?.displayName || "Chat"}</h1>
+                    <p className={`header-status${online ? " is-online" : ""}`}>
+                        {typing ? (
+                            <span className="font-semibold text-accent">typing…</span>
+                        ) : (
+                            <>
+                                {online ? <span className="online-dot" /> : null}
+                                <span className="truncate">{subtitle}</span>
+                            </>
                         )}
-                    >
-                        {typing ? "typing…" : subtitle}
                     </p>
                 </div>
+            </div>
+
+            <div className="header-actions">
                 <CallButton peer={peer} />
+                <button
+                    type="button"
+                    onClick={onToggleDatePicker}
+                    aria-expanded={datePickerOpen}
+                    aria-label="Browse chat by date"
+                    title="Browse chat by date"
+                    className={`icon-btn ${datePickerOpen ? "bg-accent text-white" : "is-gray"}`}
+                >
+                    <Calendar
+                        width={18}
+                        height={18}
+                        strokeWidth={2}
+                        color={datePickerOpen ? "#ffffff" : "#8E8E93"}
+                    />
+                </button>
+                <ThemeToggle />
             </div>
         </header>
     );

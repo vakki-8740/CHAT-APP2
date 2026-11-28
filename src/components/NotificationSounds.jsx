@@ -152,13 +152,9 @@ export function NotificationSounds({ uid }) {
                 return (
                     <div
                         key={item.id}
-                        className="animate-fade-in pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-[18px] border border-[var(--hairline)] p-3 backdrop-blur-md"
-                        style={{
-                            background: "var(--nav-glass)",
-                            boxShadow: "0 12px 32px rgba(16, 24, 40, 0.14)"
-                        }}
+                        className="animate-fade-in pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-xl border border-line bg-card p-3 shadow-card"
                     >
-                        <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent">
+                        <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent/10 text-accent">
                             <Icon className="size-5" aria-hidden="true" />
                         </div>
                         <button
@@ -170,16 +166,16 @@ export function NotificationSounds({ uid }) {
                             }}
                             aria-label={`Open ${item.kind} from ${item.senderName}`}
                         >
-                            <span className="flex items-center gap-1.5 text-[14px] font-semibold text-ink">
+                            <span className="flex items-center gap-1.5 text-sm font-semibold text-ink">
                                 <span className="truncate">{item.senderName}</span>
                                 <Volume2 className="size-3.5 shrink-0 text-accent" aria-label="Sound played" />
                             </span>
-                            <span className="block truncate text-[12.5px] text-muted">{item.preview}</span>
+                            <span className="block truncate text-xs text-muted">{item.preview}</span>
                         </button>
                         <button
                             type="button"
                             onClick={() => dismiss(item.id)}
-                            className="flex size-7 items-center justify-center rounded-full text-muted hover:bg-fill hover:text-ink"
+                            className="rounded-md p-1.5 text-muted hover:bg-soft hover:text-ink"
                             aria-label="Dismiss notification"
                         >
                             <X className="size-4" />

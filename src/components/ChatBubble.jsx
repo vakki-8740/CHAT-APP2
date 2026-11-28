@@ -1,6 +1,15 @@
-import { useEffect, useRef, useState } from "react";
-import { Check, DoubleCheck, MoreHoriz } from "iconoir-react";
-import { AlertCircle, Ban, Clock3, ImageOff, RotateCw } from "lucide-react";
+import { useEffect, useState } from "react";
+import {
+    AlertCircle,
+    Ban,
+    Check,
+    CheckCheck,
+    Clock3,
+    ImageOff,
+    MoreHorizontal,
+    RotateCw
+} from "lucide-react";
+import { Avatar } from "./Avatar";
 import { VoicePlayer } from "./VoicePlayer";
 import { VideoPlayerCard } from "./VideoPlayerCard";
 import { formatTime } from "../utils/format";
@@ -21,15 +30,13 @@ export function ChatBubble({
     message,
     mine,
     currentUid,
+    peer,
     resolveName,
     onMenu,
     onOpenImage,
     onRetry,
     onReact,
-    onQuoteClick,
-    seen = false,
-    isFirstInGroup = true,
-    isLastInGroup = true
+    seen = false
 }) {
     const deleted = Boolean(message.deletedForEveryone);
     const failed = message.status === "failed";
@@ -37,92 +44,59 @@ export function ChatBubble({
     const showReceipt = mine && !deleted && !failed && !sending;
     const reactions = mergeReactions(message.reactions);
     const [imageBroken, setImageBroken] = useState(false);
-    const pressRef = useRef({ timer: null, x: 0, y: 0 });
 
     useEffect(() => {
         setImageBroken(false);
     }, [message.imageUrl]);
 
-    function clearPress() {
-        window.clearTimeout(pressRef.current.timer);
-        pressRef.current.timer = null;
-    }
-
-    function handlePointerDown(event) {
-        if (message.status || (event.pointerType === "mouse" && event.button !== 0)) return;
-        pressRef.current.x = event.clientX;
-        pressRef.current.y = event.clientY;
-        clearPress();
-        pressRef.current.timer = window.setTimeout(() => {
-            pressRef.current.timer = null;
-            onMenu?.(message);
-            navigator.vibrate?.(8);
-        }, 430);
-    }
-
-    function handlePointerMove(event) {
-        if (!pressRef.current.timer) return;
-        const dx = Math.abs(event.clientX - pressRef.current.x);
-        const dy = Math.abs(event.clientY - pressRef.current.y);
-        if (dx > 8 || dy > 8) clearPress();
-    }
-
-    const isImageMessage = !deleted && message.type === "image" && !imageBroken && Boolean(message.imageUrl);
-
     return (
-        <div
-            id={`msg-${message.id}`}
-            data-mid={message.id}
-            className={cn(
-                "row",
-                mine ? "me" : "them",
-                isFirstInGroup && "group-start"
-            )}
-        >
-            <div className={cn("flex min-w-0 max-w-full flex-col", mine ? "items-end" : "items-start")}>
+        <div className={cn("flex w-full items-end gap-1.5", mine ? "justify-end" : "justify-start")}>
+            {!mine ? (
+                <Avatar
+                    name={peer?.displayName}
+                    src={peer?.photoURL}
+                    uid={peer?.uid}
+                    size="xs"
+                    className="mb-0.5"
+                />
+            ) : null}
+
+            <div className={cn("flex max-w-[82%] flex-col", mine ? "items-end" : "items-start")}>
                 <div
                     className={cn(
-                        "bubble",
-                        mine ? "bubble-me" : "bubble-them",
-                        isLastInGroup && "tail",
-                        isImageMessage && "has-image"
+                        "relative rounded-2xl px-3 py-2 text-sm leading-relaxed shadow-sm",
+                        mine
+                            ? "rounded-br-md bg-accent text-white"
+                            : "rounded-bl-md border border-line bg-card text-ink"
                     )}
-                    onPointerDown={handlePointerDown}
-                    onPointerMove={handlePointerMove}
-                    onPointerUp={clearPress}
-                    onPointerCancel={clearPress}
-                    onPointerLeave={clearPress}
-                    onContextMenu={(event) => {
-                        if (message.status) return;
-                        event.preventDefault();
-                        onMenu?.(message);
-                    }}
                 >
                     {message.replyTo && !deleted ? (
-                        <button
-                            type="button"
-                            className="quote"
-                            onClick={() => onQuoteClick?.(message.replyTo.id)}
+                        <div
+                            className={cn(
+                                "mb-1.5 rounded-md border-l-2 px-2 py-1 text-xs",
+                                mine
+                                    ? "border-white/60 bg-black/10 text-white/85"
+                                    : "border-accent bg-accent-soft text-muted"
+                            )}
                         >
-                            <span className="quote-bar" />
-                            <span className="quote-body">
-                                <span className="quote-name">
-                                    {message.replyTo.senderId === currentUid
-                                        ? "You"
-                                        : resolveName(message.replyTo.senderId)}
-                                </span>
-                                <span className="quote-text">{replyPreview(message.replyTo)}</span>
-                            </span>
-                        </button>
+                            <p className="font-semibold">
+                                {message.replyTo.senderId === currentUid
+                                    ? "You"
+                                    : resolveName(message.replyTo.senderId)}
+                            </p>
+                            <p className="line-clamp-2 break-words">
+                                {replyPreview(message.replyTo)}
+                            </p>
+                        </div>
                     ) : null}
 
                     {deleted ? (
-                        <p className="bubble-text flex items-center gap-1.5 italic opacity-80">
+                        <p className="flex items-center gap-1.5 italic opacity-80">
                             <Ban className="size-3.5 shrink-0" /> This message was deleted
                         </p>
                     ) : message.type === "image" ? (
                         imageBroken || !message.imageUrl ? (
-                            <p className="bubble-text flex items-center gap-1.5 italic opacity-80">
+                            <p className="flex items-center gap-1.5 italic opacity-80">
                                 <ImageOff className="size-3.5 shrink-0" /> Photo unavailable
                             </p>
                         ) : (
@@ -131,13 +105,13 @@ export function ChatBubble({
                                 onClick={() =>
                                     message.imageUrl && onOpenImage?.(message.imageUrl)
                                 }
-                                className="block w-full overflow-hidden rounded-[15px] bg-[#efeff4] p-0 border-0 cursor-zoom-in"
+                                className="block overflow-hidden rounded-lg"
                                 aria-label="Open photo"
                             >
                                 <img
                                     src={message.imageUrl}
                                     alt={message.text || "Shared photo"}
-                                    className="block max-h-[280px] w-full object-cover transition-transform duration-300 active:scale-[0.985]"
+                                    className="max-h-72 w-auto max-w-full object-cover"
                                     loading="lazy"
                                     onError={() => setImageBroken(true)}
                                 />
@@ -162,43 +136,42 @@ export function ChatBubble({
                                 tone={mine ? "onAccent" : "default"}
                             />
                             {message.text ? (
-                                <p className="bubble-text mt-1.5">{message.text}</p>
+                                <p className="mt-1.5 whitespace-pre-wrap break-words text-sm">
+                                    {message.text}
+                                </p>
                             ) : null}
                         </div>
                     ) : (
-                        <p className="bubble-text">{message.text}</p>
+                        <p className="whitespace-pre-wrap break-words">{message.text}</p>
                     )}
 
-                    <span className="meta">
-                        {message.editedAt && !deleted ? (
-                            <span className="edited">Edited</span>
-                        ) : null}
+                    <p
+                        className={cn(
+                            "mt-1 flex items-center justify-end gap-1 text-[10px] leading-none",
+                            mine ? "text-white/70" : "text-muted"
+                        )}
+                    >
                         {sending ? <Clock3 className="size-3" /> : null}
-                        <time>{formatTime(message.createdAt)}</time>
+                        <span>{formatTime(message.createdAt)}</span>
                         {showReceipt ? (
                             seen ? (
-                                <DoubleCheck
-                                    width={15}
-                                    height={15}
-                                    strokeWidth={2}
-                                    className="tick is-read"
+                                <CheckCheck
+                                    className="size-3.5 text-white"
                                     aria-label="Seen"
                                 />
                             ) : (
                                 <Check
-                                    width={14}
-                                    height={14}
-                                    strokeWidth={2}
-                                    className="tick"
+                                    className="size-3 text-white/60"
                                     aria-label="Sent"
                                 />
                             )
                         ) : null}
-                    </span>
+                        {message.editedAt && !deleted ? <span>· edited</span> : null}
+                    </p>
                 </div>
 
                 {reactions.length && !deleted ? (
-                    <div className={cn("mt-1 flex flex-wrap gap-1 px-0.5", mine ? "justify-end" : "")}>
+                    <div className={cn("mt-1 flex flex-wrap gap-1", mine ? "justify-end" : "")}>
                         {reactions.map((reaction) => {
                             const isMine = reaction.uids.includes(currentUid);
                             return (
@@ -207,17 +180,15 @@ export function ChatBubble({
                                     type="button"
                                     onClick={() => onReact?.(reaction.emoji)}
                                     className={cn(
-                                        "flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs transition-colors",
+                                        "flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-xs",
                                         isMine
-                                            ? "border-accent/40 bg-accent-soft text-accent font-semibold"
-                                            : "border-[var(--hairline)] bg-card text-muted hover:border-accent/40"
+                                            ? "border-accent bg-accent-soft text-accent"
+                                            : "border-line bg-card text-muted hover:border-accent"
                                     )}
                                     aria-label={`${reaction.count} reaction ${reaction.emoji}`}
                                 >
                                     <span>{reaction.emoji}</span>
-                                    {reaction.count > 1 ? (
-                                        <span className="text-[11px]">{reaction.count}</span>
-                                    ) : null}
+                                    {reaction.count > 1 ? <span>{reaction.count}</span> : null}
                                 </button>
                             );
                         })}
@@ -240,10 +211,13 @@ export function ChatBubble({
                 <button
                     type="button"
                     onClick={() => onMenu?.(message)}
-                    className={cn("bubble-more", mine && "order-first")}
-                    aria-label="Message options"
+                    className={cn(
+                        "-mb-1 flex size-7 shrink-0 items-center justify-center rounded-full text-muted hover:bg-card hover:text-ink",
+                        mine ? "order-first" : ""
+                    )}
+                    aria-label="Message actions"
                 >
-                    <MoreHoriz width={18} height={18} strokeWidth={2} color="#8E8E93" />
+                    <MoreHorizontal className="size-4" />
                 </button>
             ) : null}
         </div>

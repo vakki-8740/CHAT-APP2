@@ -120,12 +120,12 @@ function IncomingCallModal() {
 
     return (
         <div
-            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/65 p-4 backdrop-blur-md"
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
             role="dialog"
             aria-modal="true"
             aria-label={`Incoming ${incomingCall.type} call`}
         >
-            <div className="animate-fade-in w-full max-w-sm rounded-[26px] border border-[var(--hairline)] bg-card p-6 text-center text-ink shadow-card">
+            <div className="animate-fade-in w-full max-w-sm rounded-2xl border border-line bg-card p-6 text-center text-ink shadow-card">
                 <p className="flex items-center justify-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-muted">
                     <span className="size-2 animate-pulse rounded-full bg-success" />
                     Incoming {isVideo ? "video" : "voice"} call

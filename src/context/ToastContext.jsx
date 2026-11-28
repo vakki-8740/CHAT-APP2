@@ -1,7 +1,20 @@
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
-import { CheckCircle, InfoCircle, WarningTriangle, Xmark } from "iconoir-react";
+import { AlertCircle, CheckCircle2, Info, X } from "lucide-react";
+import { cn } from "../utils/cn";
 
 const ToastContext = createContext(null);
+
+const ICONS = {
+    success: CheckCircle2,
+    error: AlertCircle,
+    info: Info
+};
+
+const TONES = {
+    success: "text-success",
+    error: "text-danger",
+    info: "text-accent"
+};
 
 export function ToastProvider({ children }) {
     const [toasts, setToasts] = useState([]);
@@ -13,9 +26,8 @@ export function ToastProvider({ children }) {
     const push = useCallback(
         (message, type = "info") => {
             const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-            setToasts((list) => [...list.slice(-1), { id, message, type }]);
-            const duration = type === "error" ? 4200 : 2500;
-            window.setTimeout(() => remove(id), duration);
+            setToasts((list) => [...list.slice(-2), { id, message, type }]);
+            window.setTimeout(() => remove(id), 4200);
             return id;
         },
         [remove]
@@ -34,48 +46,35 @@ export function ToastProvider({ children }) {
     return (
         <ToastContext.Provider value={value}>
             {children}
-            {toasts.length > 0 ? (
-                <div className="toast-layer" role="status" aria-live="polite">
-                    {toasts.map((toast) => (
-                        <div key={toast.id} className="toast">
-                            {toast.type === "error" ? (
-                                <WarningTriangle
-                                    width={16}
-                                    height={16}
-                                    strokeWidth={2}
-                                    color="#FF9500"
-                                    className="shrink-0"
-                                />
-                            ) : toast.type === "success" ? (
-                                <CheckCircle
-                                    width={16}
-                                    height={16}
-                                    strokeWidth={2}
-                                    color="#34C759"
-                                    className="shrink-0"
-                                />
-                            ) : (
-                                <InfoCircle
-                                    width={16}
-                                    height={16}
-                                    strokeWidth={2}
-                                    color="#5AC8FA"
-                                    className="shrink-0"
-                                />
-                            )}
-                            <span className="truncate">{toast.message}</span>
+            <div
+                className="pointer-events-none fixed inset-x-0 top-3 z-[90] flex flex-col items-center gap-2 px-3"
+                role="status"
+                aria-live="polite"
+            >
+                {toasts.map((toast) => {
+                    const Icon = ICONS[toast.type] || Info;
+                    return (
+                        <div
+                            key={toast.id}
+                            className="animate-fade-in pointer-events-auto flex w-full max-w-sm items-start gap-2.5 rounded-lg border border-line bg-card px-3 py-2.5 shadow-card"
+                        >
+                            <Icon
+                                className={cn("mt-0.5 size-4 shrink-0", TONES[toast.type])}
+                                aria-hidden="true"
+                            />
+                            <p className="flex-1 text-sm leading-snug">{toast.message}</p>
                             <button
                                 type="button"
                                 onClick={() => remove(toast.id)}
-                                className="ml-1 flex size-5 shrink-0 items-center justify-center rounded-full text-white/60 hover:text-white"
+                                className="rounded p-0.5 text-muted hover:text-ink"
                                 aria-label="Dismiss notification"
                             >
-                                <Xmark width={13} height={13} strokeWidth={2.4} />
+                                <X className="size-3.5" />
                             </button>
                         </div>
-                    ))}
-                </div>
-            ) : null}
+                    );
+                })}
+            </div>
         </ToastContext.Provider>
     );
 }

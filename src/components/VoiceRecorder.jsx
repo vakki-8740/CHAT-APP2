@@ -185,20 +185,20 @@ export function VoiceRecorder({
 
     if (review) {
         return (
-            <div className={cn("w-full rounded-[16px] border border-[var(--hairline)] bg-[var(--fill-2)] p-2.5", className)}>
+            <div className={cn("w-full rounded-xl border border-line bg-bg p-2", className)}>
                 <VoicePlayer src={review.url} duration={review.duration} />
                 <div className="mt-2 grid grid-cols-2 gap-2">
                     <button
                         type="button"
                         onClick={retake}
-                        className="flex h-9 items-center justify-center gap-1.5 rounded-[11px] border border-[var(--hairline)] bg-card text-xs font-semibold text-ink hover:border-accent hover:text-accent"
+                        className="flex h-9 items-center justify-center gap-1.5 rounded-lg border border-line bg-card text-xs font-semibold text-ink hover:border-accent hover:text-accent"
                     >
                         <RotateCcw className="size-3.5" /> Retake
                     </button>
                     <button
                         type="button"
                         onClick={send}
-                        className="flex h-9 items-center justify-center gap-1.5 rounded-[11px] bg-accent text-xs font-semibold text-white"
+                        className="flex h-9 items-center justify-center gap-1.5 rounded-lg bg-accent text-xs font-semibold text-white"
                     >
                         <Send className="size-3.5" /> Send
                     </button>
@@ -211,7 +211,7 @@ export function VoiceRecorder({
         return (
             <div
                 className={cn(
-                    "flex w-full items-center gap-2 rounded-[16px] border border-danger/25 bg-[var(--red-tint)] p-2",
+                    "flex w-full items-center gap-2 rounded-xl border border-danger/25 bg-danger/5 p-2",
                     className
                 )}
             >
@@ -233,7 +233,7 @@ export function VoiceRecorder({
                 <button
                     type="button"
                     onClick={cancel}
-                    className="flex h-9 shrink-0 items-center gap-1 rounded-full px-2 text-[11.5px] font-semibold text-muted hover:bg-card hover:text-ink sm:px-2.5 sm:text-xs"
+                    className="flex h-9 shrink-0 items-center gap-1 rounded-full px-2.5 text-xs font-semibold text-muted hover:bg-card hover:text-ink"
                     aria-label="Cancel recording"
                 >
                     <X className="size-3.5" />
@@ -242,7 +242,7 @@ export function VoiceRecorder({
                 <button
                     type="button"
                     onClick={stop}
-                    className="flex h-9 shrink-0 items-center gap-1 rounded-full bg-accent px-2.5 text-[11.5px] font-semibold text-white sm:px-3 sm:text-xs"
+                    className="flex h-9 shrink-0 items-center gap-1 rounded-full bg-accent px-3 text-xs font-semibold text-white"
                     aria-label="Stop and preview recording"
                 >
                     <Square className="size-3" fill="currentColor" />
@@ -258,7 +258,7 @@ export function VoiceRecorder({
                 type="button"
                 onClick={start}
                 disabled={disabled}
-                className="flex h-11 w-full items-center justify-center gap-2 rounded-[14px] bg-accent px-4 text-sm font-semibold text-white shadow-[0_6px_16px_rgba(0,122,255,0.24)] transition-opacity disabled:opacity-40"
+                className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 text-sm font-semibold text-white transition-opacity disabled:opacity-40"
                 aria-label="Record a voice message"
                 title="Record voice message"
             >

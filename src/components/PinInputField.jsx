@@ -21,6 +21,7 @@ export function decodeMaskedPinInput(prevPin, rawValue, selectionStart, visible,
         return { nextPin: "", nextCaret: 0 };
     }
 
+    // Pure bullets remain -> user deleted characters (Backspace / Delete / Cut) or moved caret
     let allBullets = true;
     for (let i = 0; i < raw.length; i += 1) {
         if (raw[i] !== MASK_CHAR) {
@@ -44,6 +45,7 @@ export function decodeMaskedPinInput(prevPin, rawValue, selectionStart, visible,
         return { nextPin, nextCaret: Math.min(cutIndex, nextPin.length) };
     }
 
+    // Count preserved leading & trailing bullets around newly typed/pasted characters
     let prefixDots = 0;
     while (prefixDots < raw.length && raw[prefixDots] === MASK_CHAR) {
         prefixDots += 1;
@@ -83,7 +85,6 @@ export const PinInputField = forwardRef(function PinInputField(
         label,
         error,
         hint,
-        icon: Icon,
         className,
         value = "",
         onChange,
@@ -168,16 +169,13 @@ export const PinInputField = forwardRef(function PinInputField(
     }
 
     return (
-        <div className={cn("field", className)}>
+        <div className={cn("w-full", className)}>
             {label ? (
-                <label htmlFor={id} className="field-label mb-0">
+                <label htmlFor={id} className="field-label">
                     {label}
                 </label>
             ) : null}
-            <div className={cn("field-box", error ? "is-error" : "")}>
-                {Icon ? (
-                    <Icon className="size-[18px] shrink-0 text-muted" strokeWidth={1.9} />
-                ) : null}
+            <div className="relative">
                 <input
                     ref={setRefs}
                     id={id}
@@ -197,7 +195,7 @@ export const PinInputField = forwardRef(function PinInputField(
                     autoFocus={autoFocus}
                     disabled={disabled}
                     placeholder={placeholder}
-                    className="min-w-0 flex-1 bg-transparent tracking-[0.22em] outline-none placeholder:tracking-normal"
+                    className="input pr-11"
                     aria-invalid={error ? "true" : undefined}
                     value={displayValue}
                     onChange={handleInputChange}
@@ -207,7 +205,7 @@ export const PinInputField = forwardRef(function PinInputField(
                 <button
                     type="button"
                     onClick={() => setVisible((prev) => !prev)}
-                    className="flex size-8 shrink-0 items-center justify-center rounded-full text-muted hover:bg-fill hover:text-accent"
+                    className="absolute right-1 top-1 flex size-9 items-center justify-center rounded text-muted hover:text-accent"
                     aria-label={visible ? "Hide PIN" : "Show PIN"}
                     aria-pressed={visible}
                     tabIndex={-1}
@@ -215,8 +213,8 @@ export const PinInputField = forwardRef(function PinInputField(
                     {visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                 </button>
             </div>
-            {error ? <p className="field-error">{error}</p> : null}
-            {!error && hint ? <p className="pl-0.5 text-[11.5px] text-muted">{hint}</p> : null}
+            {error ? <p className="field-error mt-1">{error}</p> : null}
+            {!error && hint ? <p className="mt-1 text-2xs text-muted">{hint}</p> : null}
         </div>
     );
 });

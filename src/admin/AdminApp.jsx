@@ -223,8 +223,8 @@ function TelegramAlertPanel({ onCopyRules }) {
     }
 
     return (
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.85fr)] items-start">
-            <section className="panel p-6">
+        <div className="mx-auto max-w-2xl space-y-4">
+            <section className="panel p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="flex items-center gap-3">
                         <span
@@ -923,42 +923,70 @@ function AdminWorkspace({ onLock }) {
         setActiveTab(tabId);
     }
 
-    const tabCounts = {
-        users: users.length,
-        chats: chatThreads.length,
-        images: allImages.length,
-        voice: voicePacks.length,
-        videos: videoPacks.length,
-        calls: calls.length
-    };
-    const activeTabMeta = TABS.find((t) => t.id === activeTab) || TABS[0];
-
     return (
-        <div className="min-h-[100dvh] bg-[var(--fill-2)] text-ink lg:flex lg:h-[100dvh] lg:overflow-hidden">
-            {/* ==================== DESKTOP SIDEBAR ==================== */}
-            <aside className="hidden lg:flex lg:w-[258px] xl:w-[276px] lg:shrink-0 lg:flex-col border-r border-[var(--hairline)] bg-card">
-                <div className="flex items-center justify-between gap-2 border-b border-[var(--hairline-soft)] px-4 py-4">
-                    <BrandMark
-                        variant="admin"
-                        size={36}
-                        withName
-                        subtitle="Admin Vault"
-                    />
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--green-tint)] px-2.5 py-0.5 text-[11px] font-semibold text-success">
-                        <span className="size-1.5 rounded-full bg-success" />
-                        Live
-                    </span>
+        <div className="min-h-[100dvh] bg-bg text-ink">
+            {/* Top Header */}
+            <header className="safe-top sticky top-0 z-30 border-b border-line bg-card/95 backdrop-blur">
+                <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                        <BrandMark size={32} withName subtitle="Permanent Admin Vault" />
+                        <span className="hidden items-center gap-1 rounded-full bg-success/15 px-2 py-0.5 text-[11px] font-semibold text-success sm:inline-flex">
+                            <span className="size-1.5 rounded-full bg-success" />
+                            Live
+                        </span>
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
+                        <button
+                            type="button"
+                            onClick={exportBackupJson}
+                            className="btn btn-outline btn-sm hidden sm:inline-flex"
+                            title="Download full permanent JSON backup"
+                        >
+                            <Download className="size-3.5" /> Backup JSON
+                        </button>
+                        <button
+                            type="button"
+                            onClick={reload}
+                            className="flex size-9 items-center justify-center rounded-full text-muted hover:bg-bg hover:text-accent"
+                            aria-label="Refresh data"
+                            title="Refresh"
+                        >
+                            <RefreshCw className="size-4" />
+                        </button>
+                        <ThemeToggle />
+                        <button
+                            type="button"
+                            onClick={onLock}
+                            className="btn btn-outline btn-sm text-danger hover:border-danger hover:text-danger"
+                            title="Lock Admin Panel"
+                        >
+                            <Lock className="size-3.5" />
+                            <span className="hidden sm:inline">Lock</span>
+                        </button>
+                    </div>
                 </div>
 
-                <div className="px-3 pt-4 pb-2">
-                    <p className="px-3 pb-2 text-[11px] font-bold uppercase tracking-[0.06em] text-muted">
-                        Navigation
-                    </p>
-                    <nav className="space-y-1" aria-label="Desktop admin sidebar">
+                {/* Navigation Tabs */}
+                <div className="mx-auto max-w-6xl overflow-x-auto px-4 scrollbar-thin">
+                    <nav className="flex items-center gap-1 pb-2" aria-label="Admin sections">
                         {TABS.map((tab) => {
                             const Icon = tab.icon;
                             const active = activeTab === tab.id;
-                            const count = tabCounts[tab.id] ?? null;
+                            const count =
+                                tab.id === "users"
+                                    ? users.length
+                                    : tab.id === "chats"
+                                      ? chatThreads.length
+                                      : tab.id === "images"
+                                        ? allImages.length
+                                        : tab.id === "voice"
+                                          ? voicePacks.length
+                                          : tab.id === "videos"
+                                            ? videoPacks.length
+                                            : tab.id === "calls"
+                                              ? calls.length
+                                              : null;
 
                             return (
                                 <button
@@ -966,28 +994,21 @@ function AdminWorkspace({ onLock }) {
                                     type="button"
                                     onClick={() => setActiveTab(tab.id)}
                                     className={cn(
-                                        "flex w-full items-center justify-between gap-2.5 rounded-[12px] px-3 py-2.5 text-[13.5px] font-semibold transition-all",
+                                        "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors",
                                         active
-                                            ? "bg-accent text-white shadow-[0_4px_12px_rgba(0,122,255,0.28)]"
-                                            : "text-ink/80 hover:bg-fill hover:text-ink"
+                                            ? "bg-accent text-white"
+                                            : "text-muted hover:bg-bg hover:text-ink"
                                     )}
                                 >
-                                    <span className="flex min-w-0 items-center gap-2.5">
-                                        <Icon
-                                            className={cn(
-                                                "size-[17px] shrink-0",
-                                                active ? "text-white" : "text-muted"
-                                            )}
-                                        />
-                                        <span className="truncate">{tab.label}</span>
-                                    </span>
+                                    <Icon className="size-3.5" />
+                                    <span>{tab.label}</span>
                                     {count !== null ? (
                                         <span
                                             className={cn(
-                                                "rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums",
+                                                "rounded-full px-1.5 py-0.2 text-[10px]",
                                                 active
-                                                    ? "bg-white/25 text-white"
-                                                    : "bg-fill text-muted"
+                                                    ? "bg-white/20 text-white"
+                                                    : "bg-bg text-muted"
                                             )}
                                         >
                                             {count}
@@ -998,218 +1019,9 @@ function AdminWorkspace({ onLock }) {
                         })}
                     </nav>
                 </div>
+            </header>
 
-                <div className="mt-auto space-y-2 border-t border-[var(--hairline-soft)] p-3.5">
-                    <button
-                        type="button"
-                        onClick={exportBackupJson}
-                        className="btn btn-outline btn-sm w-full justify-start"
-                    >
-                        <Download className="size-3.5 text-accent" /> Export Backup (JSON)
-                    </button>
-                    <button
-                        type="button"
-                        onClick={copyRules}
-                        className="btn btn-outline btn-sm w-full justify-start"
-                    >
-                        <Copy className="size-3.5 text-accent" /> Copy Firestore Rules
-                    </button>
-                    <button
-                        type="button"
-                        onClick={onLock}
-                        className="flex w-full items-center justify-center gap-2 rounded-[11px] bg-[var(--red-tint)] px-3 py-2 text-xs font-semibold text-danger transition-opacity hover:opacity-85"
-                    >
-                        <Lock className="size-3.5" /> Lock Admin Vault
-                    </button>
-                </div>
-            </aside>
-
-            {/* ==================== RIGHT DESKTOP WORKSPACE ==================== */}
-            <div className="flex min-w-0 flex-1 flex-col lg:h-[100dvh] lg:overflow-hidden">
-                {/* Mobile / Tablet Compact Header (< lg) */}
-                <header
-                    className="safe-top sticky top-0 z-30 border-b border-[var(--hairline-soft)] backdrop-blur-md lg:hidden"
-                    style={{ background: "var(--nav-glass)" }}
-                >
-                    <div className="flex items-center justify-between gap-2 px-4 py-2.5">
-                        <BrandMark
-                            variant="admin"
-                            size={34}
-                            withName
-                            subtitle="Admin Vault"
-                        />
-                        <div className="flex items-center gap-1.5">
-                            <button
-                                type="button"
-                                onClick={reload}
-                                className="icon-btn is-gray"
-                                aria-label="Refresh data"
-                            >
-                                <RefreshCw className="size-4 text-muted" />
-                            </button>
-                            <ThemeToggle />
-                            <button
-                                type="button"
-                                onClick={onLock}
-                                className="inline-flex h-8 items-center gap-1 rounded-full bg-[var(--red-tint)] px-2.5 text-xs font-semibold text-danger"
-                            >
-                                <Lock className="size-3.5" />
-                            </button>
-                        </div>
-                    </div>
-
-                    <div className="overflow-x-auto px-4 scrollbar-thin">
-                        <nav className="flex items-center gap-1.5 pb-2.5" aria-label="Admin sections">
-                            {TABS.map((tab) => {
-                                const Icon = tab.icon;
-                                const active = activeTab === tab.id;
-                                const count = tabCounts[tab.id] ?? null;
-
-                                return (
-                                    <button
-                                        key={tab.id}
-                                        type="button"
-                                        onClick={() => setActiveTab(tab.id)}
-                                        className={cn(
-                                            "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-all",
-                                            active
-                                                ? "bg-accent text-white"
-                                                : "bg-fill text-muted hover:text-ink"
-                                        )}
-                                    >
-                                        <Icon className="size-3.5" />
-                                        <span>{tab.label}</span>
-                                        {count !== null ? (
-                                            <span
-                                                className={cn(
-                                                    "rounded-full px-1.5 text-[10px] tabular-nums",
-                                                    active ? "bg-white/25 text-white" : "bg-card text-muted"
-                                                )}
-                                            >
-                                                {count}
-                                            </span>
-                                        ) : null}
-                                    </button>
-                                );
-                            })}
-                        </nav>
-                    </div>
-                </header>
-
-                {/* Desktop Topbar (>= lg) */}
-                <header
-                    className="hidden lg:flex lg:flex-none lg:items-center lg:justify-between lg:gap-4 border-b border-[var(--hairline-soft)] px-7 py-3 backdrop-blur-md"
-                    style={{ background: "var(--nav-glass)" }}
-                >
-                    <div className="flex min-w-0 items-center gap-3">
-                        <div>
-                            <h1 className="text-[19px] font-bold tracking-[-0.02em] text-ink leading-tight">
-                                {activeTabMeta.label}
-                            </h1>
-                            <p className="text-xs text-muted">
-                                {activeTab === "overview"
-                                    ? `${users.length} users · ${totalTextMessages} messages · ${vaultItems.length} vault archive items`
-                                    : activeTab === "users"
-                                      ? `${filteredUsers.length} registered accounts (${onlineCount} online)`
-                                      : activeTab === "chats"
-                                        ? `${filteredThreads.length} permanent conversations`
-                                        : activeTab === "images"
-                                          ? `${filteredImages.length} stored images`
-                                          : activeTab === "voice"
-                                            ? `${filteredVoice.length} voice pack recordings`
-                                            : activeTab === "videos"
-                                              ? `${filteredVideos.length} Google Drive video clips`
-                                              : activeTab === "calls"
-                                                ? `${filteredCalls.length} call records`
-                                                : "Manage instant Telegram alerts"}
-                            </p>
-                        </div>
-                    </div>
-
-                    <div className="flex items-center gap-2.5">
-                        {activeTab !== "overview" && activeTab !== "telegram" ? (
-                            <div className="w-72 xl:w-80">
-                                <SearchBar
-                                    value={searchQuery}
-                                    onChange={setSearchQuery}
-                                    placeholder="Search name, mobile, filename…"
-                                />
-                            </div>
-                        ) : null}
-
-                        {activeTab === "images" ? (
-                            <div className="flex items-center gap-1 rounded-[11px] bg-fill p-1">
-                                {[
-                                    { id: "all", label: "All" },
-                                    { id: "chat", label: "Chat" },
-                                    { id: "profile", label: "Profile" }
-                                ].map((f) => (
-                                    <button
-                                        key={f.id}
-                                        type="button"
-                                        onClick={() => setImageFilter(f.id)}
-                                        className={cn(
-                                            "rounded-[8px] px-2.5 py-1 text-xs font-semibold transition-colors",
-                                            imageFilter === f.id
-                                                ? "bg-card text-ink shadow-sm"
-                                                : "text-muted hover:text-ink"
-                                        )}
-                                    >
-                                        {f.label}
-                                    </button>
-                                ))}
-                            </div>
-                        ) : null}
-
-                        <button
-                            type="button"
-                            onClick={reload}
-                            className="icon-btn is-gray"
-                            aria-label="Refresh data"
-                            title="Refresh data"
-                        >
-                            <RefreshCw className="size-4 text-muted" />
-                        </button>
-                        <ThemeToggle />
-                    </div>
-                </header>
-
-                <main className="flex-1 min-h-0 overflow-y-auto px-4 py-5 pb-14 lg:px-7 lg:py-6 scrollbar-thin">
-                    {/* Mobile Search Bar (< lg) */}
-                    {activeTab !== "overview" && activeTab !== "telegram" ? (
-                        <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between lg:hidden">
-                            <div className="w-full sm:max-w-md">
-                                <SearchBar
-                                    value={searchQuery}
-                                    onChange={setSearchQuery}
-                                    placeholder="Search by user name, mobile number, or filename…"
-                                />
-                            </div>
-                            {activeTab === "images" ? (
-                                <div className="flex items-center gap-1">
-                                    {[
-                                        { id: "all", label: "All Photos" },
-                                        { id: "chat", label: "Chat Photos" },
-                                        { id: "profile", label: "Profile Photos" }
-                                    ].map((f) => (
-                                        <button
-                                            key={f.id}
-                                            type="button"
-                                            onClick={() => setImageFilter(f.id)}
-                                            className={cn(
-                                                "rounded-full px-3 py-1 text-xs font-semibold",
-                                                imageFilter === f.id
-                                                    ? "bg-accent text-white"
-                                                    : "border border-[var(--hairline)] bg-card text-muted hover:text-ink"
-                                            )}
-                                        >
-                                            {f.label}
-                                        </button>
-                                    ))}
-                                </div>
-                            ) : null}
-                        </div>
-                    ) : null}
+            <main className="mx-auto max-w-6xl px-4 py-5 pb-16">
                 {/* Rules warning banner if Firebase Console rules block cross-user reads */}
                 {rulesNeedSync ? (
                     <div className="mb-5 rounded-xl border border-warn/40 bg-warn/10 p-4">
@@ -1261,6 +1073,42 @@ function AdminWorkspace({ onLock }) {
                 {/* Google Drive setup & status card on Videos tab */}
                 {!loading && activeTab === "videos" ? (
                     <GoogleDriveSetupCard savedScriptUrl={videoDriveConfig?.scriptUrl || ""} />
+                ) : null}
+
+                {/* Shared search bar for list tabs */}
+                {activeTab !== "overview" && activeTab !== "telegram" ? (
+                    <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="w-full sm:max-w-md">
+                            <SearchBar
+                                value={searchQuery}
+                                onChange={setSearchQuery}
+                                placeholder="Search by user name, mobile number, or filename…"
+                            />
+                        </div>
+                        {activeTab === "images" ? (
+                            <div className="flex items-center gap-1">
+                                {[
+                                    { id: "all", label: "All Photos" },
+                                    { id: "chat", label: "Chat Photos" },
+                                    { id: "profile", label: "Profile Photos" }
+                                ].map((f) => (
+                                    <button
+                                        key={f.id}
+                                        type="button"
+                                        onClick={() => setImageFilter(f.id)}
+                                        className={cn(
+                                            "rounded-full px-3 py-1 text-xs font-semibold",
+                                            imageFilter === f.id
+                                                ? "bg-accent text-white"
+                                                : "border border-line bg-card text-muted hover:text-ink"
+                                        )}
+                                    >
+                                        {f.label}
+                                    </button>
+                                ))}
+                            </div>
+                        ) : null}
+                    </div>
                 ) : null}
 
                 {loading ? (
@@ -1532,137 +1380,7 @@ function AdminWorkspace({ onLock }) {
                     filteredUsers.length === 0 ? (
                         <EmptyBox label="No matching users found." />
                     ) : (
-                        <>
-                            {/* Desktop Table View */}
-                            <div className="panel hidden overflow-hidden lg:block">
-                                <div className="overflow-x-auto">
-                                    <table className="w-full border-collapse text-left">
-                                        <thead>
-                                            <tr className="border-b border-[var(--hairline)] bg-[var(--fill-2)] text-[11px] font-bold uppercase tracking-[0.05em] text-muted">
-                                                <th className="px-4 py-3">User</th>
-                                                <th className="px-4 py-3">Mobile</th>
-                                                <th className="px-4 py-3">Bio</th>
-                                                <th className="px-4 py-3">Last Seen</th>
-                                                <th className="px-4 py-3">Joined</th>
-                                                <th className="px-4 py-3">UID</th>
-                                                <th className="px-4 py-3 text-right">Jump To</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody className="divide-y divide-[var(--hairline-soft)] text-sm">
-                                            {filteredUsers.map((user) => {
-                                                const online = isOnline(user);
-                                                return (
-                                                    <tr
-                                                        key={user.uid}
-                                                        className="transition-colors hover:bg-[var(--fill-2)]"
-                                                    >
-                                                        <td className="px-4 py-3">
-                                                            <div className="flex items-center gap-3">
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() =>
-                                                                        user.photoURL &&
-                                                                        setLightboxSrc(user.photoURL)
-                                                                    }
-                                                                    className="shrink-0"
-                                                                    title={
-                                                                        user.photoURL
-                                                                            ? "Click to enlarge photo"
-                                                                            : undefined
-                                                                    }
-                                                                >
-                                                                    <Avatar
-                                                                        name={user.displayName}
-                                                                        src={user.photoURL}
-                                                                        uid={user.uid}
-                                                                        size="sm"
-                                                                        online={online}
-                                                                    />
-                                                                </button>
-                                                                <div className="min-w-0">
-                                                                    <div className="flex items-center gap-2">
-                                                                        <span className="truncate font-bold text-ink">
-                                                                            {user.displayName || "Unnamed"}
-                                                                        </span>
-                                                                        {online ? (
-                                                                            <span className="rounded-full bg-[var(--green-tint)] px-2 py-0.5 text-[10px] font-semibold text-success">
-                                                                                Online
-                                                                            </span>
-                                                                        ) : null}
-                                                                    </div>
-                                                                </div>
-                                                            </div>
-                                                        </td>
-                                                        <td className="px-4 py-3 text-xs text-muted whitespace-nowrap">
-                                                            <span className="inline-flex items-center gap-1">
-                                                                <Phone className="size-3" />
-                                                                {user.mobileNumber || "—"}
-                                                            </span>
-                                                        </td>
-                                                        <td className="max-w-[220px] px-4 py-3 text-xs text-ink/80">
-                                                            <p className="truncate">{user.bio || "—"}</p>
-                                                        </td>
-                                                        <td className="px-4 py-3 text-xs text-muted whitespace-nowrap">
-                                                            {formatDateTime(user.lastSeen)}
-                                                        </td>
-                                                        <td className="px-4 py-3 text-xs text-muted whitespace-nowrap">
-                                                            {formatDateTime(user.createdAt)}
-                                                        </td>
-                                                        <td className="px-4 py-3">
-                                                            <div className="flex items-center gap-1.5">
-                                                                <span className="max-w-[110px] truncate font-mono text-[11px] text-muted">
-                                                                    {user.uid}
-                                                                </span>
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => {
-                                                                        navigator.clipboard
-                                                                            ?.writeText(user.uid)
-                                                                            .then(() =>
-                                                                                toast.success("UID copied.")
-                                                                            );
-                                                                    }}
-                                                                    className="text-[11px] font-semibold text-accent hover:underline"
-                                                                >
-                                                                    Copy
-                                                                </button>
-                                                            </div>
-                                                        </td>
-                                                        <td className="px-4 py-3">
-                                                            <div className="flex items-center justify-end gap-1.5">
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => openTabForUser("chats", user.uid)}
-                                                                    className="btn btn-outline btn-sm h-7 px-2.5 text-xs"
-                                                                >
-                                                                    <MessageSquare className="size-3" /> Chats
-                                                                </button>
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => openTabForUser("voice", user.uid)}
-                                                                    className="btn btn-outline btn-sm h-7 px-2.5 text-xs"
-                                                                >
-                                                                    <Mic className="size-3" /> Voice
-                                                                </button>
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => openTabForUser("videos", user.uid)}
-                                                                    className="btn btn-outline btn-sm h-7 px-2.5 text-xs"
-                                                                >
-                                                                    <Film className="size-3" /> Videos
-                                                                </button>
-                                                            </div>
-                                                        </td>
-                                                    </tr>
-                                                );
-                                            })}
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
-
-                            {/* Compact Mobile / Tablet Cards (< lg) */}
-                            <div className="grid gap-3 sm:grid-cols-2 lg:hidden">
+                        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                             {filteredUsers.map((user) => {
                                 const online = isOnline(user);
                                 return (
@@ -1772,7 +1490,6 @@ function AdminWorkspace({ onLock }) {
                                 );
                             })}
                         </div>
-                        </>
                     )
                 ) : null}
 
@@ -1781,11 +1498,11 @@ function AdminWorkspace({ onLock }) {
                     filteredThreads.length === 0 ? (
                         <EmptyBox label="No conversations found." />
                     ) : (
-                        <div className="grid gap-4 lg:h-[calc(100dvh-132px)] lg:grid-cols-[340px_minmax(0,1fr)] xl:grid-cols-[380px_minmax(0,1fr)]">
+                        <div className="grid gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
                             {/* Thread List */}
                             <div
                                 className={cn(
-                                    "panel max-h-[75dvh] divide-y divide-[var(--hairline-soft)] overflow-y-auto scrollbar-thin lg:h-full lg:max-h-none",
+                                    "panel max-h-[75dvh] divide-y divide-line overflow-y-auto scrollbar-thin",
                                     selectedChatId ? "hidden lg:block" : "block"
                                 )}
                             >
@@ -1839,7 +1556,7 @@ function AdminWorkspace({ onLock }) {
 
                             {/* Thread Messages Viewer */}
                             {activeThread ? (
-                                <div className="panel flex max-h-[75dvh] flex-col overflow-hidden lg:h-full lg:max-h-none">
+                                <div className="panel flex max-h-[75dvh] flex-col overflow-hidden">
                                     <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
                                         <div className="flex min-w-0 items-center gap-2">
                                             <button
@@ -1879,56 +1596,56 @@ function AdminWorkspace({ onLock }) {
                                                 const reactions = Object.entries(
                                                     msg.reactions || {}
                                                 );
-                                            return (
-                                                <div
-                                                    key={msg.id}
-                                                    className="rounded-[16px] border border-[var(--hairline)] bg-[var(--fill-2)] p-3.5"
-                                                >
-                                                    <div className="flex flex-wrap items-center justify-between gap-2">
-                                                        <div className="flex items-center gap-2">
-                                                            <Avatar
-                                                                name={userLabel(msg.senderId)}
-                                                                src={userAvatar(msg.senderId)}
-                                                                uid={msg.senderId}
-                                                                size="xs"
-                                                            />
-                                                            <span className="text-xs font-bold text-ink">
-                                                                {userLabel(msg.senderId)}
-                                                            </span>
-                                                            {userMobile(msg.senderId) ? (
-                                                                <span className="text-[11px] text-muted">
-                                                                    ({userMobile(msg.senderId)})
+                                                return (
+                                                    <div
+                                                        key={msg.id}
+                                                        className="rounded-xl border border-line bg-bg/60 p-3"
+                                                    >
+                                                        <div className="flex flex-wrap items-center justify-between gap-2">
+                                                            <div className="flex items-center gap-2">
+                                                                <Avatar
+                                                                    name={userLabel(msg.senderId)}
+                                                                    src={userAvatar(msg.senderId)}
+                                                                    uid={msg.senderId}
+                                                                    size="xs"
+                                                                />
+                                                                <span className="text-xs font-bold">
+                                                                    {userLabel(msg.senderId)}
                                                                 </span>
-                                                            ) : null}
+                                                                {userMobile(msg.senderId) ? (
+                                                                    <span className="text-[11px] text-muted">
+                                                                        ({userMobile(msg.senderId)})
+                                                                    </span>
+                                                                ) : null}
+                                                            </div>
+                                                            <div className="flex items-center gap-1.5 text-[11px] text-muted">
+                                                                {msg.deletedForEveryone ? (
+                                                                    <span className="rounded-full bg-danger/15 px-2 py-0.5 text-[10px] font-semibold text-danger">
+                                                                        {msg.preservedFromVault
+                                                                            ? "Deleted in chat · Restored from Vault"
+                                                                            : "Deleted in chat"}
+                                                                    </span>
+                                                                ) : null}
+                                                                {msg.editedAt ? (
+                                                                    <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-semibold text-accent">
+                                                                        Edited
+                                                                    </span>
+                                                                ) : null}
+                                                                <span>
+                                                                    {formatDateTime(msg.createdAt)}
+                                                                </span>
+                                                            </div>
                                                         </div>
-                                                        <div className="flex items-center gap-1.5 text-[11px] text-muted">
-                                                            {msg.deletedForEveryone ? (
-                                                                <span className="rounded-full bg-[var(--red-tint)] px-2 py-0.5 text-[10px] font-semibold text-danger">
-                                                                    {msg.preservedFromVault
-                                                                        ? "Deleted in chat · Restored from Vault"
-                                                                        : "Deleted in chat"}
-                                                                </span>
-                                                            ) : null}
-                                                            {msg.editedAt ? (
-                                                                <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-semibold text-accent">
-                                                                    Edited
-                                                                </span>
-                                                            ) : null}
-                                                            <span>
-                                                                {formatDateTime(msg.createdAt)}
-                                                            </span>
-                                                        </div>
-                                                    </div>
 
-                                                    {msg.replyTo ? (
-                                                        <div className="mt-2 rounded-[10px] border-l-2 border-accent bg-card px-2.5 py-1.5 text-xs text-muted">
-                                                            Reply to{" "}
-                                                            <strong className="text-ink">
-                                                                {userLabel(msg.replyTo.senderId)}
-                                                            </strong>
-                                                            : {msg.replyTo.text || msg.replyTo.type}
-                                                        </div>
-                                                    ) : null}
+                                                        {msg.replyTo ? (
+                                                            <div className="mt-2 rounded border-l-2 border-accent bg-card px-2.5 py-1 text-xs text-muted">
+                                                                Reply to{" "}
+                                                                <strong>
+                                                                    {userLabel(msg.replyTo.senderId)}
+                                                                </strong>
+                                                                : {msg.replyTo.text || msg.replyTo.type}
+                                                            </div>
+                                                        ) : null}
 
                                                         {msg.type === "image" && msg.imageUrl ? (
                                                             <div className="mt-2.5 flex items-start gap-2">
@@ -2007,7 +1724,7 @@ function AdminWorkspace({ onLock }) {
                     filteredImages.length === 0 ? (
                         <EmptyBox label="No stored images found." />
                     ) : (
-                        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+                        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                             {filteredImages.map((img) => (
                                 <div
                                     key={img.id}
@@ -2066,7 +1783,7 @@ function AdminWorkspace({ onLock }) {
                     filteredVoice.length === 0 ? (
                         <EmptyBox label="No Voice Pack recordings found." />
                     ) : (
-                        <div className="grid gap-3 xl:grid-cols-2">
+                        <div className="space-y-2.5">
                             {filteredVoice.map((vp) => (
                                 <div
                                     key={`${vp.chatId}_${vp.id}`}
@@ -2138,7 +1855,7 @@ function AdminWorkspace({ onLock }) {
                     filteredVideos.length === 0 ? (
                         <EmptyBox label="No Video Pack uploads found yet." />
                     ) : (
-                        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                             {filteredVideos.map((vid) => {
                                 const dlUrl = resolveVideoStreamUrl(vid.videoUrl, {
                                     download: true,
@@ -2236,120 +1953,52 @@ function AdminWorkspace({ onLock }) {
                     filteredCalls.length === 0 ? (
                         <EmptyBox label="No voice or video calls logged yet." />
                     ) : (
-                        <>
-                            {/* Desktop Call Log Table */}
-                            <div className="panel hidden overflow-hidden lg:block">
-                                <table className="w-full border-collapse text-left">
-                                    <thead>
-                                        <tr className="border-b border-[var(--hairline)] bg-[var(--fill-2)] text-[11px] font-bold uppercase tracking-[0.05em] text-muted">
-                                            <th className="px-4 py-3">Type</th>
-                                            <th className="px-4 py-3">Caller</th>
-                                            <th className="px-4 py-3">Callee</th>
-                                            <th className="px-4 py-3">Timestamp</th>
-                                            <th className="px-4 py-3 text-right">Status</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-[var(--hairline-soft)] text-sm">
-                                        {filteredCalls.map((call) => {
-                                            const isVideo = call.type === "video";
-                                            return (
-                                                <tr
-                                                    key={call.id}
-                                                    className="transition-colors hover:bg-[var(--fill-2)]"
-                                                >
-                                                    <td className="px-4 py-3">
-                                                        <span className="inline-flex items-center gap-2 text-xs font-semibold text-ink">
-                                                            <span className="flex size-8 items-center justify-center rounded-full bg-accent-soft text-accent">
-                                                                {isVideo ? (
-                                                                    <Video className="size-4" />
-                                                                ) : (
-                                                                    <Phone className="size-4" />
-                                                                )}
-                                                            </span>
-                                                            {isVideo ? "Video Call" : "Voice Call"}
-                                                        </span>
-                                                    </td>
-                                                    <td className="px-4 py-3 font-semibold text-ink">
-                                                        {userLabel(call.callerId)}
-                                                    </td>
-                                                    <td className="px-4 py-3 font-semibold text-ink">
-                                                        {userLabel(call.calleeId)}
-                                                    </td>
-                                                    <td className="px-4 py-3 text-xs text-muted">
-                                                        {formatDateTime(call.createdAt)}
-                                                    </td>
-                                                    <td className="px-4 py-3 text-right">
-                                                        <span
-                                                            className={cn(
-                                                                "rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize",
-                                                                call.status === "connected" ||
-                                                                    call.status === "ended"
-                                                                    ? "bg-[var(--green-tint)] text-success"
-                                                                    : call.status === "missed" ||
-                                                                        call.status === "declined" ||
-                                                                        call.status === "failed"
-                                                                      ? "bg-[var(--red-tint)] text-danger"
-                                                                      : "bg-accent-soft text-accent"
-                                                            )}
-                                                        >
-                                                            {call.status || "unknown"}
-                                                        </span>
-                                                    </td>
-                                                </tr>
-                                            );
-                                        })}
-                                    </tbody>
-                                </table>
-                            </div>
-
-                            {/* Compact Mobile / Tablet List (< lg) */}
-                            <div className="panel divide-y divide-[var(--hairline-soft)] overflow-hidden lg:hidden">
-                                {filteredCalls.map((call) => {
-                                    const isVideo = call.type === "video";
-                                    return (
-                                        <div
-                                            key={call.id}
-                                            className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
-                                        >
-                                            <div className="flex min-w-0 items-center gap-3">
-                                                <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent">
-                                                    {isVideo ? (
-                                                        <Video className="size-4" />
-                                                    ) : (
-                                                        <Phone className="size-4" />
-                                                    )}
-                                                </span>
-                                                <div className="min-w-0">
-                                                    <p className="truncate text-sm font-bold">
-                                                        {userLabel(call.callerId)} →{" "}
-                                                        {userLabel(call.calleeId)}
-                                                    </p>
-                                                    <p className="text-xs text-muted">
-                                                        {isVideo ? "Video call" : "Voice call"} ·{" "}
-                                                        {formatDateTime(call.createdAt)}
-                                                    </p>
-                                                </div>
-                                            </div>
-                                            <span
-                                                className={cn(
-                                                    "rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize",
-                                                    call.status === "connected" ||
-                                                        call.status === "ended"
-                                                        ? "bg-[var(--green-tint)] text-success"
-                                                        : call.status === "missed" ||
-                                                            call.status === "declined" ||
-                                                            call.status === "failed"
-                                                          ? "bg-[var(--red-tint)] text-danger"
-                                                          : "bg-accent-soft text-accent"
+                        <div className="panel divide-y divide-line overflow-hidden">
+                            {filteredCalls.map((call) => {
+                                const isVideo = call.type === "video";
+                                return (
+                                    <div
+                                        key={call.id}
+                                        className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
+                                    >
+                                        <div className="flex min-w-0 items-center gap-3">
+                                            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent">
+                                                {isVideo ? (
+                                                    <Video className="size-4" />
+                                                ) : (
+                                                    <Phone className="size-4" />
                                                 )}
-                                            >
-                                                {call.status || "unknown"}
                                             </span>
+                                            <div className="min-w-0">
+                                                <p className="truncate text-sm font-bold">
+                                                    {userLabel(call.callerId)} →{" "}
+                                                    {userLabel(call.calleeId)}
+                                                </p>
+                                                <p className="text-xs text-muted">
+                                                    {isVideo ? "Video call" : "Voice call"} ·{" "}
+                                                    {formatDateTime(call.createdAt)}
+                                                </p>
+                                            </div>
                                         </div>
-                                    );
-                                })}
-                            </div>
-                        </>
+                                        <span
+                                            className={cn(
+                                                "rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize",
+                                                call.status === "connected" ||
+                                                    call.status === "ended"
+                                                    ? "bg-success/15 text-success"
+                                                    : call.status === "missed" ||
+                                                        call.status === "declined" ||
+                                                        call.status === "failed"
+                                                      ? "bg-danger/15 text-danger"
+                                                      : "bg-accent-soft text-accent"
+                                            )}
+                                        >
+                                            {call.status || "unknown"}
+                                        </span>
+                                    </div>
+                                );
+                            })}
+                        </div>
                     )
                 ) : null}
 
@@ -2357,8 +2006,7 @@ function AdminWorkspace({ onLock }) {
                 {!loading && activeTab === "telegram" ? (
                     <TelegramAlertPanel onCopyRules={copyRules} />
                 ) : null}
-                </main>
-            </div>
+            </main>
 
             <ImageLightbox src={lightboxSrc} onClose={() => setLightboxSrc("")} />
         </div>
@@ -2372,17 +2020,15 @@ function StatCard({ icon: Icon, label, value, sub, onClick }) {
             type={onClick ? "button" : undefined}
             onClick={onClick}
             className={cn(
-                "panel flex flex-col items-start p-4 text-left transition-all",
-                onClick ? "hover:border-accent hover:-translate-y-0.5" : ""
+                "panel flex flex-col items-start p-3.5 text-left transition-colors",
+                onClick ? "hover:border-accent" : ""
             )}
         >
-            <span className="flex size-9 items-center justify-center rounded-[12px] bg-accent-soft text-accent">
-                <Icon className="size-[18px]" />
+            <span className="flex size-8 items-center justify-center rounded-lg bg-accent-soft text-accent">
+                <Icon className="size-4" />
             </span>
-            <p className="mt-3 text-[24px] font-bold leading-none tracking-[-0.02em] tabular-nums text-ink">
-                {value}
-            </p>
-            <p className="mt-1.5 text-xs font-semibold text-ink">{label}</p>
+            <p className="mt-2.5 text-2xl font-bold leading-none tabular-nums">{value}</p>
+            <p className="mt-1 text-xs font-semibold">{label}</p>
             {sub ? <p className="mt-0.5 text-[11px] text-muted">{sub}</p> : null}
         </Tag>
     );

@@ -1,21 +1,15 @@
-import { WarningTriangle } from "iconoir-react";
+import { AlertTriangle } from "lucide-react";
 
-export function ErrorState({
-    title = "Something went wrong",
-    message,
-    onRetry,
-    retryLabel = "Try again"
-}) {
+export function ErrorState({ title = "Something went wrong", message, onRetry, retryLabel = "Try again" }) {
     return (
-        <div className="empty-state py-14">
-            <span
-                className="empty-icon"
-                style={{ background: "var(--red-tint)", color: "var(--red)" }}
-            >
-                <WarningTriangle width={26} height={26} strokeWidth={1.9} />
+        <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
+            <span className="mb-3 flex size-14 items-center justify-center rounded-full bg-danger/10 text-danger">
+                <AlertTriangle className="size-7" strokeWidth={1.8} />
             </span>
-            <h2 className="empty-title">{title}</h2>
-            {message ? <p className="empty-text mt-1 max-w-sm">{message}</p> : null}
+            <h2 className="text-[15px] font-semibold">{title}</h2>
+            {message ? (
+                <p className="mt-1 max-w-sm text-sm leading-relaxed text-muted">{message}</p>
+            ) : null}
             {onRetry ? (
                 <button type="button" className="btn btn-outline btn-sm mt-4" onClick={onRetry}>
                     {retryLabel}

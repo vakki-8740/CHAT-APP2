@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowLeft } from "iconoir-react";
+import { ArrowLeft } from "lucide-react";
 import { BrandMark } from "./BrandMark";
 import { cn } from "../utils/cn";
 
@@ -15,33 +15,45 @@ export function AppHeader({
     return (
         <header
             className={cn(
-                "chat-header sticky top-0 z-30",
-                brand ? "admin-top" : "px-3.5",
+                "safe-top sticky top-0 z-20 border-b border-line bg-card/95 backdrop-blur",
                 className
             )}
         >
-            {backTo ? (
-                <Link to={backTo} className="header-back" aria-label="Back">
-                    <ArrowLeft width={22} height={22} strokeWidth={2} color="#007AFF" />
-                </Link>
-            ) : onBack ? (
-                <button type="button" onClick={onBack} className="header-back" aria-label="Back">
-                    <ArrowLeft width={22} height={22} strokeWidth={2} color="#007AFF" />
-                </button>
-            ) : brand ? (
-                <BrandMark size={38} withName subtitle={subtitle} />
-            ) : null}
+            <div className="flex min-h-[56px] items-center gap-3 px-4 py-2">
+                {backTo ? (
+                    <Link
+                        to={backTo}
+                        className="-ml-1 flex size-9 shrink-0 items-center justify-center rounded-full text-ink hover:bg-accent-soft hover:text-accent"
+                        aria-label="Back"
+                    >
+                        <ArrowLeft className="size-5" />
+                    </Link>
+                ) : onBack ? (
+                    <button
+                        type="button"
+                        onClick={onBack}
+                        className="-ml-1 flex size-9 shrink-0 items-center justify-center rounded-full text-ink hover:bg-accent-soft hover:text-accent"
+                        aria-label="Back"
+                    >
+                        <ArrowLeft className="size-5" />
+                    </button>
+                ) : brand ? (
+                    <BrandMark size={34} withName subtitle={subtitle} />
+                ) : null}
 
-            {!brand && (title || subtitle) ? (
-                <div className="header-text min-w-0 flex-1 px-1">
-                    <h1 className="header-name">{title}</h1>
-                    {subtitle ? <p className="header-status">{subtitle}</p> : null}
-                </div>
-            ) : (
-                <span className="flex-1" />
-            )}
+                {!brand && (title || subtitle) ? (
+                    <div className="min-w-0 flex-1">
+                        <h1 className="truncate text-[15px] font-bold leading-tight">{title}</h1>
+                        {subtitle ? (
+                            <p className="truncate text-2xs text-muted">{subtitle}</p>
+                        ) : null}
+                    </div>
+                ) : (
+                    <span className="flex-1" />
+                )}
 
-            {actions ? <div className="header-actions">{actions}</div> : null}
+                {actions ? <div className="flex shrink-0 items-center gap-1.5">{actions}</div> : null}
+            </div>
         </header>
     );
 }

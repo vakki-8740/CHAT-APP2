@@ -17,6 +17,8 @@ export default function HomePage() {
     const { uid, profile } = useAuth();
     const { users, loading, error, reload } = useDirectory(chatService, uid);
     const [query, setQuery] = useState("");
+    // Offline Missed Messages popup. Read-only: it never marks anything as read,
+    // so the unread badges and chat behaviour below are untouched.
     const missed = useMissedMessages();
 
     const filtered = useMemo(() => {
@@ -31,73 +33,72 @@ export default function HomePage() {
     }, [users, query]);
 
     return (
-        <div className="min-h-full bg-card">
+        <>
             <AppHeader
                 brand
                 subtitle={profile?.displayName ? `Hi, ${profile.displayName}` : "Your conversations"}
                 actions={<ThemeToggle />}
             />
 
-            <div className="inbox-head flex items-baseline justify-between gap-2 pt-3 sm:pt-4">
-                <h1 className="inbox-title">Messages</h1>
-                {!loading && !error ? (
-                    <span className="inbox-sub shrink-0">
-                        {users.length} {users.length === 1 ? "person" : "people"}
-                    </span>
-                ) : null}
+            <div className="px-4 pb-2 pt-4">
+                <div className="flex items-baseline justify-between gap-2">
+                    <h1 className="text-xl font-bold tracking-tight">Messages</h1>
+                    {!loading && !error ? (
+                        <span className="text-2xs font-medium text-muted">
+                            {users.length} {users.length === 1 ? "person" : "people"}
+                        </span>
+                    ) : null}
+                </div>
+                <div className="mt-3">
+                    <SearchBar
+                        value={query}
+                        onChange={setQuery}
+                        placeholder="Search by name or mobile number"
+                    />
+                </div>
             </div>
 
-            <div className="inbox-tools pt-3">
-                <SearchBar
-                    value={query}
-                    onChange={setQuery}
-                    placeholder="Search by name or mobile number"
+            {loading ? (
+                <ListSkeleton rows={7} />
+            ) : error ? (
+                <ErrorState
+                    title="Could not load chats"
+                    message={error}
+                    onRetry={reload}
                 />
-            </div>
-
-            <div className="inbox-body">
-                {loading ? (
-                    <ListSkeleton rows={7} />
-                ) : error ? (
-                    <ErrorState
-                        title="Could not load chats"
-                        message={error}
-                        onRetry={reload}
-                    />
-                ) : users.length === 0 ? (
-                    <EmptyState
-                        icon={UsersRound}
-                        title="No other users yet"
-                        description="When another person registers, they will appear here and you can start a private chat."
-                    />
-                ) : filtered.length === 0 ? (
-                    <EmptyState
-                        icon={SearchX}
-                        title="No users found"
-                        description="Try a different name or mobile number."
-                        action={
-                            <button
-                                type="button"
-                                className="btn btn-outline btn-sm"
-                                onClick={() => setQuery("")}
-                            >
-                                Clear search
-                            </button>
-                        }
-                    />
-                ) : (
-                    <ul className="user-list">
-                        {filtered.map((user) => (
-                            <UserRow
-                                key={user.uid}
-                                user={user}
-                                currentUid={uid}
-                                to={`/chat/${user.uid}`}
-                            />
-                        ))}
-                    </ul>
-                )}
-            </div>
+            ) : users.length === 0 ? (
+                <EmptyState
+                    icon={UsersRound}
+                    title="No other users yet"
+                    description="When another person registers, they will appear here and you can start a private chat."
+                />
+            ) : filtered.length === 0 ? (
+                <EmptyState
+                    icon={SearchX}
+                    title="No users found"
+                    description="Try a different name or mobile number."
+                    action={
+                        <button
+                            type="button"
+                            className="btn btn-outline btn-sm"
+                            onClick={() => setQuery("")}
+                        >
+                            Clear search
+                        </button>
+                    }
+                />
+            ) : (
+                <div className="mt-1 divide-y divide-line border-y border-line bg-card">
+                    {filtered.map((user) => (
+                        <UserRow
+                            key={user.uid}
+                            user={user}
+                            currentUid={uid}
+                            to={`/chat/${user.uid}`}
+                        />
+                    ))}
+                </div>
+            )}
 
             <MissedMessagesPopup
                 open={missed.visible}
@@ -105,6 +106,6 @@ export default function HomePage() {
                 counts={missed.counts}
                 onClose={missed.dismiss}
             />
-        </div>
+        </>
     );
 }

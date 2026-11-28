@@ -28,65 +28,64 @@ export default function VoicePackPage() {
     }, [users, query]);
 
     return (
-        <div className="min-h-full bg-card">
+        <>
             <AppHeader brand subtitle="Voice notes · separate from chats" actions={<ThemeToggle />} />
 
-            <div className="inbox-head flex items-baseline justify-between gap-2 pt-3 sm:pt-4">
-                <h1 className="inbox-title">Voice Pack</h1>
-                {!loading && !error ? (
-                    <span className="inbox-sub shrink-0">
-                        {users.length} {users.length === 1 ? "person" : "people"}
+            <div className="px-4 pb-2 pt-4">
+                <div className="flex items-center gap-2">
+                    <span className="flex size-9 items-center justify-center rounded-full bg-accent-soft text-accent">
+                        <Mic className="size-4" />
                     </span>
-                ) : null}
+                    <div>
+                        <h1 className="text-xl font-bold tracking-tight">Voice Pack</h1>
+                    </div>
+                </div>
+                <div className="mt-3">
+                    <SearchBar
+                        value={query}
+                        onChange={setQuery}
+                        placeholder="Search people for voice notes"
+                    />
+                </div>
             </div>
 
-            <div className="inbox-tools pt-3">
-                <SearchBar
-                    value={query}
-                    onChange={setQuery}
-                    placeholder="Search people for voice notes"
+            {loading ? (
+                <ListSkeleton rows={7} />
+            ) : error ? (
+                <ErrorState title="Could not load Voice Pack" message={error} onRetry={reload} />
+            ) : users.length === 0 ? (
+                <EmptyState
+                    icon={Mic}
+                    title="No one to talk to yet"
+                    description="Voice Pack lists every registered user. As soon as someone joins, you can send them a voice note."
                 />
-            </div>
-
-            <div className="inbox-body">
-                {loading ? (
-                    <ListSkeleton rows={7} />
-                ) : error ? (
-                    <ErrorState title="Could not load Voice Pack" message={error} onRetry={reload} />
-                ) : users.length === 0 ? (
-                    <EmptyState
-                        icon={Mic}
-                        title="No one to talk to yet"
-                        description="Voice Pack lists every registered user. As soon as someone joins, you can send them a voice note."
-                    />
-                ) : filtered.length === 0 ? (
-                    <EmptyState
-                        icon={SearchX}
-                        title="No users found"
-                        description="Try a different name or mobile number."
-                        action={
-                            <button
-                                type="button"
-                                className="btn btn-outline btn-sm"
-                                onClick={() => setQuery("")}
-                            >
-                                Clear search
-                            </button>
-                        }
-                    />
-                ) : (
-                    <ul className="user-list">
-                        {filtered.map((user) => (
-                            <UserRow
-                                key={user.uid}
-                                user={user}
-                                currentUid={uid}
-                                to={`/voice/${user.uid}`}
-                            />
-                        ))}
-                    </ul>
-                )}
-            </div>
-        </div>
+            ) : filtered.length === 0 ? (
+                <EmptyState
+                    icon={SearchX}
+                    title="No users found"
+                    description="Try a different name or mobile number."
+                    action={
+                        <button
+                            type="button"
+                            className="btn btn-outline btn-sm"
+                            onClick={() => setQuery("")}
+                        >
+                            Clear search
+                        </button>
+                    }
+                />
+            ) : (
+                <div className="mt-1 divide-y divide-line border-y border-line bg-card">
+                    {filtered.map((user) => (
+                        <UserRow
+                            key={user.uid}
+                            user={user}
+                            currentUid={uid}
+                            to={`/voice/${user.uid}`}
+                        />
+                    ))}
+                </div>
+            )}
+        </>
     );
 }

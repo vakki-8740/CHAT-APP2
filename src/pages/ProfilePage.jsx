@@ -208,16 +208,16 @@ export default function ProfilePage() {
     }
 
     return (
-        <div className="min-h-full bg-[var(--fill-2)]">
+        <>
             <AppHeader
                 title="Profile"
                 subtitle="Your account and about"
                 actions={<ThemeToggle />}
             />
 
-            <main className="mx-auto w-full max-w-xl px-4 py-5 space-y-4">
-                <section className="overflow-hidden rounded-[22px] border border-[var(--hairline)] bg-card shadow-soft">
-                    <div className="aspect-[2.89/1] w-full overflow-hidden bg-gradient-to-br from-[#007AFF] via-[#34C759] to-[#5AC8FA]">
+            <main className="mx-auto w-full max-w-xl px-4 py-5">
+                <section className="panel overflow-hidden">
+                    <div className="aspect-[2.89/1] w-full overflow-hidden bg-gradient-to-br from-[#2a2350] via-[#4f6bed] to-[#8b5cf6]">
                         <img
                             src="/profile-banner.png"
                             alt=""
@@ -225,7 +225,7 @@ export default function ProfilePage() {
                             className="size-full object-cover object-center"
                         />
                     </div>
-                    <div className="px-5 pb-5">
+                    <div className="px-4 pb-4">
                         <div className="-mt-11 flex items-end justify-between gap-2">
                             <div className="relative">
                                 <Avatar
@@ -239,7 +239,7 @@ export default function ProfilePage() {
                                     type="button"
                                     onClick={() => photoRef.current?.click()}
                                     disabled={photoUploading}
-                                    className="absolute bottom-0 right-0 flex size-8 items-center justify-center rounded-full border-2 border-card bg-accent text-white shadow-sm disabled:opacity-60"
+                                    className="absolute bottom-0 right-0 flex size-8 items-center justify-center rounded-full border-2 border-card bg-accent text-white disabled:opacity-60"
                                     aria-label="Change profile photo"
                                 >
                                     {photoUploading ? (
@@ -282,10 +282,10 @@ export default function ProfilePage() {
                         </div>
 
                         <div className="mt-3">
-                            <h1 className="text-[19px] font-bold tracking-[-0.02em] leading-tight text-ink">
+                            <h1 className="text-lg font-bold leading-tight">
                                 {profile?.displayName || "User"}
                             </h1>
-                            <p className="mt-1 flex items-center gap-1.5 text-[13.5px] text-muted">
+                            <p className="mt-0.5 flex items-center gap-1.5 text-sm text-muted">
                                 <Phone className="size-3.5" />
                                 {profile?.mobileNumber || "Mobile number not set"}
                             </p>
@@ -293,7 +293,7 @@ export default function ProfilePage() {
                     </div>
                 </section>
 
-                <section className="rounded-[20px] border border-[var(--hairline)] bg-card p-5 shadow-soft">
+                <section className="panel mt-4 p-4">
                     {editing ? (
                         <div className="space-y-4">
                             <Field
@@ -338,13 +338,13 @@ export default function ProfilePage() {
                                 hint={`${bio.length} / ${limits.bioMaxLength}`}
                             />
                             {error ? (
-                                <p className="text-xs font-medium text-danger" role="alert">
+                                <p className="text-xs text-danger" role="alert">
                                     {error}
                                 </p>
                             ) : null}
                             <button
                                 type="button"
-                                className="primary-btn is-ready"
+                                className="btn btn-primary btn-full"
                                 onClick={handleSave}
                                 disabled={saving}
                             >
@@ -354,29 +354,29 @@ export default function ProfilePage() {
                         </div>
                     ) : (
                         <>
-                            <h2 className="text-[11px] font-bold uppercase tracking-[0.04em] text-muted">
+                            <h2 className="text-2xs font-bold uppercase tracking-wide text-muted">
                                 About
                             </h2>
-                            <p className="mt-1.5 whitespace-pre-wrap text-[14.5px] leading-relaxed text-ink">
+                            <p className="mt-1.5 whitespace-pre-wrap text-sm leading-relaxed">
                                 {profile?.bio || "No bio yet. Tap Edit to add a short introduction."}
                             </p>
                         </>
                     )}
                 </section>
 
-                <section className="rounded-[20px] border border-[var(--hairline)] bg-card p-5 shadow-soft">
+                <section className="panel mt-4 p-4">
                     <div className="flex items-start gap-3">
-                        <div className="flex size-9 shrink-0 items-center justify-center rounded-[11px] bg-accent-soft text-accent">
+                        <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent/10 text-accent">
                             <Type className="size-4" aria-hidden="true" />
                         </div>
                         <div className="min-w-0 flex-1">
-                            <h2 className="text-[15px] font-semibold">App text font</h2>
-                            <p className="mt-0.5 text-[12.5px] text-muted">
+                            <h2 className="text-sm font-bold">App text font</h2>
+                            <p className="mt-0.5 text-xs text-muted">
                                 Choose a style for your app text. It stays saved on this device.
                             </p>
                         </div>
                     </div>
-                    <div className="mt-3.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
                         {APP_FONTS.map((font) => {
                             const selected = fontId === font.id;
                             return (
@@ -385,45 +385,39 @@ export default function ProfilePage() {
                                     type="button"
                                     onClick={() => handleFontChange(font.id)}
                                     aria-pressed={selected}
-                                    className={`rounded-[14px] border p-3 text-left transition-colors ${
+                                    className={`rounded-lg border p-3 text-left transition-colors ${
                                         selected
-                                            ? "border-accent bg-accent-soft ring-1 ring-accent"
-                                            : "border-[var(--hairline)] bg-[var(--fill-2)] hover:border-accent/60"
+                                            ? "border-accent bg-accent/5 ring-1 ring-accent"
+                                            : "border-line hover:border-accent/60"
                                     }`}
                                     style={{ fontFamily: font.family }}
                                 >
                                     <span className="flex items-center justify-between gap-2">
-                                        <span className="text-sm font-semibold text-ink">
-                                            {font.name}
-                                        </span>
+                                        <span className="text-sm font-semibold">{font.name}</span>
                                         {selected ? (
-                                            <Check
-                                                className="size-4 shrink-0 text-accent"
-                                                aria-label="Selected"
-                                            />
+                                            <Check className="size-4 shrink-0 text-accent" aria-label="Selected" />
                                         ) : null}
                                     </span>
-                                    <span className="mt-0.5 block text-[11px] text-muted">
+                                    <span className="mt-0.5 block text-2xs text-muted">
                                         {font.style}
                                     </span>
-                                    <span className="mt-1.5 block truncate text-[13px] text-ink/90">
+                                    <span className="mt-2 block truncate text-sm">
                                         Clear, comfortable reading · साफ़ पढ़ाई
                                     </span>
                                 </button>
                             );
                         })}
                     </div>
-                    <p className="mt-2.5 text-[11px] text-muted" aria-live="polite">
-                        Saved on this device for this account · applies across chat, voice, video,
-                        and profile.
+                    <p className="mt-2 text-2xs text-muted" aria-live="polite">
+                        Saved on this device for this account · applies across chat, voice, video, and profile.
                     </p>
                 </section>
 
-                <section className="rounded-[20px] border border-[var(--hairline)] bg-card p-5 shadow-soft">
+                <section className="panel mt-4 p-4">
                     {passwordOpen ? (
                         <div className="space-y-4">
                             <div className="flex items-center justify-between gap-2">
-                                <h2 className="text-[15px] font-semibold">Change password</h2>
+                                <h2 className="text-sm font-bold">Change password</h2>
                                 <button
                                     type="button"
                                     onClick={togglePasswordForm}
@@ -456,13 +450,13 @@ export default function ProfilePage() {
                                 onChange={(event) => setPasswordConfirm(event.target.value)}
                             />
                             {passwordError ? (
-                                <p className="text-xs font-medium text-danger" role="alert">
+                                <p className="text-xs text-danger" role="alert">
                                     {passwordError}
                                 </p>
                             ) : null}
                             <button
                                 type="button"
-                                className="primary-btn is-ready"
+                                className="btn btn-primary btn-full"
                                 onClick={handlePasswordChange}
                                 disabled={passwordSaving}
                             >
@@ -473,8 +467,8 @@ export default function ProfilePage() {
                     ) : (
                         <div className="flex items-center justify-between gap-3">
                             <div>
-                                <h2 className="text-[15px] font-semibold">Password</h2>
-                                <p className="mt-0.5 text-[12.5px] text-muted">
+                                <h2 className="text-sm font-bold">Password</h2>
+                                <p className="mt-0.5 text-xs text-muted">
                                     Change your sign-in password.
                                 </p>
                             </div>
@@ -491,17 +485,17 @@ export default function ProfilePage() {
 
                 <button
                     type="button"
-                    className="flex w-full items-center justify-center gap-2 rounded-[16px] border border-[var(--hairline)] bg-card py-3.5 text-[15px] font-semibold text-danger shadow-soft transition-colors hover:bg-[var(--red-tint)]"
+                    className="btn btn-outline btn-full mt-5 text-danger hover:border-danger hover:text-danger"
                     onClick={handleLogout}
                 >
                     <LogOut className="size-4" /> Logout
                 </button>
 
-                <p className="px-2 pb-4 text-center text-[11px] leading-relaxed text-muted">
+                <p className="mt-4 px-2 text-center text-2xs leading-relaxed text-muted">
                     Your password is managed by Firebase Authentication and is never stored in
                     Firestore.
                 </p>
             </main>
-        </div>
+        </>
     );
 }

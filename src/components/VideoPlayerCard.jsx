@@ -60,8 +60,8 @@ export function VideoPlayerCard({
     }
 
     return (
-        <div className={cn("w-[min(252px,65vw)] max-w-full sm:w-72", className)}>
-            <div className="relative overflow-hidden rounded-[14px] bg-black">
+        <div className={cn("w-64 max-w-full sm:w-72", className)}>
+            <div className="relative overflow-hidden rounded-xl bg-black">
                 {failed ? (
                     <div className="flex aspect-video w-full flex-col items-center justify-center gap-2 px-4 py-6 text-center text-white/90">
                         <VideoOff className="size-6 opacity-80" />
@@ -137,7 +137,7 @@ export function VideoPlayerCard({
                                 "inline-flex size-6 items-center justify-center rounded-full transition-colors",
                                 onAccent
                                     ? "bg-white/15 text-white hover:bg-white/25"
-                                    : "border border-[var(--hairline)] bg-[var(--fill-2)] text-ink hover:border-accent hover:text-accent"
+                                    : "border border-line bg-bg text-ink hover:border-accent hover:text-accent"
                             )}
                             title="Download video"
                             aria-label="Download video"

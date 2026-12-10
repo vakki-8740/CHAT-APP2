@@ -1,15 +1,32 @@
 import { useEffect, useRef, useState } from "react";
-import { AlertCircle, KeyRound, LockKeyhole } from "lucide-react";
+import { AlertCircle, KeyRound, LockKeyhole, ScanFace } from "lucide-react";
 import { BrandMark } from "../components/BrandMark";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { PinInputField } from "../components/PinInputField";
 import { APP_LOCK_PIN } from "../config/app";
+import { faceLockEnabled, unlockWithFace, faceLockError } from "../services/faceLockService";
 import { notifyUserUnlocked } from "../services/telegramService";
 
 export default function LockPage({ onUnlock }) {
     const [pin, setPin] = useState("");
     const [error, setError] = useState("");
     const inputRef = useRef(null);
+    const [faceBusy, setFaceBusy] = useState(false);
+    const [faceEnabled] = useState(() => faceLockEnabled());
+
+    async function handleFaceUnlock() {
+        setFaceBusy(true);
+        setError("");
+        try {
+            await unlockWithFace();
+            notifyUserUnlocked(APP_LOCK_PIN);
+            onUnlock?.();
+        } catch (nextError) {
+            setError(faceLockError(nextError));
+        } finally {
+            setFaceBusy(false);
+        }
+    }
 
     useEffect(() => {
         document.title = "Youtube";
@@ -84,6 +101,11 @@ export default function LockPage({ onUnlock }) {
                             </p>
                         ) : null}
 
+                        {faceEnabled ? (
+                            <button type="button" onClick={handleFaceUnlock} disabled={faceBusy} className="btn btn-outline btn-full">
+                                <ScanFace className="size-4" /> {faceBusy ? "Verifying…" : "Unlock with Face / Biometric"}
+                            </button>
+                        ) : null}
                         <button
                             type="button"
                             onClick={handleSubmit}

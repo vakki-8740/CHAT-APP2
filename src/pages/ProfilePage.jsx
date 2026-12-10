@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Camera, Check, KeyRound, LogOut, Pencil, Phone, Type, X } from "lucide-react";
+import { Camera, Check, KeyRound, LogOut, Pencil, Phone, Type, X, ScanFace } from "lucide-react";
 import { AppHeader } from "../components/AppHeader";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { Avatar } from "../components/Avatar";
@@ -22,6 +22,7 @@ import {
 } from "../utils/validation";
 import { limits } from "../config/app";
 import { APP_FONTS, getAppFont } from "../config/fonts";
+import { addFaceLock, removeFaceLock, faceLockEnabled, faceLockError } from "../services/faceLockService";
 import { getSavedFont, saveFont } from "../utils/fontPreference";
 
 export default function ProfilePage() {
@@ -45,6 +46,27 @@ export default function ProfilePage() {
     const [passwordError, setPasswordError] = useState("");
     const [passwordSaving, setPasswordSaving] = useState(false);
     const photoRef = useRef(null);
+    const [faceEnabled, setFaceEnabled] = useState(() => faceLockEnabled());
+    const [faceBusy, setFaceBusy] = useState(false);
+
+    async function handleFaceLock() {
+        setFaceBusy(true);
+        try {
+            if (faceEnabled) {
+                removeFaceLock();
+                setFaceEnabled(false);
+                toast.success("Face lock removed from this browser.");
+            } else {
+                await addFaceLock();
+                setFaceEnabled(true);
+                toast.success("Face / biometric lock enabled on this browser.");
+            }
+        } catch (nextError) {
+            toast.error(faceLockError(nextError));
+        } finally {
+            setFaceBusy(false);
+        }
+    }
 
     const mobileChanged =
         normalizeMobile(mobileNumber) !== normalizeMobile(profile?.mobileNumber || "");
@@ -411,6 +433,21 @@ export default function ProfilePage() {
                     <p className="mt-2 text-2xs text-muted" aria-live="polite">
                         Saved on this device for this account · applies across chat, voice, video, and profile.
                     </p>
+                </section>
+
+                <section className="panel mt-4 p-4">
+                    <div className="flex items-start gap-3">
+                        <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent/10 text-accent"><ScanFace className="size-4" /></div>
+                        <div className="min-w-0 flex-1">
+                            <h2 className="text-sm font-bold">Face / biometric lock</h2>
+                            <p className="mt-1 text-xs leading-relaxed text-muted">Use this device’s Face ID or biometric to unlock the app. Your device may also offer fingerprint or device PIN. Set up separately for each browser and device; your app PIN remains available.</p>
+                            <p className="mt-1 text-xs text-muted">{faceEnabled ? "Enabled on this browser" : "Not enabled on this browser"}</p>
+                            <button type="button" onClick={handleFaceLock} disabled={faceBusy} className="btn btn-outline btn-sm mt-3">
+                                {faceBusy ? <Spinner className="size-3.5" /> : <ScanFace className="size-3.5" />}
+                                {faceBusy ? "Please wait…" : faceEnabled ? "Remove face lock" : "Add face lock"}
+                            </button>
+                        </div>
+                    </div>
                 </section>
 
                 <section className="panel mt-4 p-4">

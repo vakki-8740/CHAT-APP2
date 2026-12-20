@@ -12,12 +12,12 @@ import { ImageLightbox } from "../components/ImageLightbox";
 import { LoadingScreen } from "../components/LoadingScreen";
 import { ErrorState } from "../components/ErrorState";
 import { useAuth } from "../context/AuthContext";
+import { useImageUploads } from "../context/ImageUploadContext";
 import { useToast } from "../context/ToastContext";
 import { useThread } from "../hooks/useThread";
-import { chatService, makeChatId } from "../services/chatService";
+import { chatService } from "../services/chatService";
 import { userService, isOnline } from "../services/userService";
-import { storageStatus, uploadFile } from "../services/storageAdapter";
-import { validateFile } from "../utils/validation";
+import { storageStatus } from "../services/storageAdapter";
 import { playSound } from "../utils/sounds";
 import { toggleUserReaction } from "../utils/emoji";
 import { dateFromKey, formatDayLabel, localDateKey, toDate } from "../utils/format";
@@ -30,6 +30,7 @@ export default function ChatPage() {
     const { uid, profile } = useAuth();
     const navigate = useNavigate();
     const toast = useToast();
+    const imageUploads = useImageUploads();
 
     const [peer, setPeer] = useState(null);
     const [peerError, setPeerError] = useState("");
@@ -49,9 +50,9 @@ export default function ChatPage() {
     const [menuMessage, setMenuMessage] = useState(null);
     const [confirm, setConfirm] = useState(null);
     const [confirmBusy, setConfirmBusy] = useState(false);
+    const [showHidden, setShowHidden] = useState(false);
     const [lightbox, setLightbox] = useState("");
     const [pending, setPending] = useState([]);
-    const [uploading, setUploading] = useState(false);
 
     const bottomRef = useRef(null);
     const previousCount = useRef(0);
@@ -59,6 +60,7 @@ export default function ChatPage() {
     const typingSent = useRef(false);
     const typingLastWrite = useRef(0);
     const dayRequest = useRef(0);
+    const reacting = useRef(new Set());
 
     useEffect(() => {
         if (peerUid === uid) navigate("/", { replace: true });
@@ -166,6 +168,17 @@ export default function ChatPage() {
             ),
         [messages, uid, pending, selectedDate]
     );
+
+    const hiddenMessages = messages.filter((message) => message.hiddenFor?.includes(uid) && !message.hiddenFor?.includes(peerUid));
+
+    async function restoreMessage(message, everyone = false) {
+        try {
+            if (everyone) await chatService.restoreForEveryone({ uid, otherUid: peerUid, messageId: message.id });
+            else await chatService.restoreForMe({ uid, otherUid: peerUid, messageId: message.id });
+            toast.success(everyone ? "Message restored for both people." : "Message restored to your chat.");
+        } catch (error) { toast.error(error.message || "Could not restore message."); }
+        setMenuMessage(null);
+    }
 
     const combined = useMemo(() => {
         const list = [...visibleMessages];
@@ -323,46 +336,18 @@ export default function ChatPage() {
         await deliver(message);
     }
 
-    async function handleImage(file) {
-        const validation = validateFile(file, "image");
-        if (validation) {
-            toast.error(validation);
-            return;
-        }
+    function handleImage(files) {
         const status = storageStatus();
-        if (!status.configured) {
-            toast.error(status.message);
-            return;
-        }
-
-        stopTyping();
-        setUploading(true);
-        toast.info("Uploading photo…");
+        if (!status.configured) { toast.error(status.message); return; }
         try {
-            const { url } = await uploadFile(file, {
-                folder: `chatImages/${makeChatId(uid, peerUid)}`
-            });
-            toast.success("Photo uploaded.");
-            const message = {
-                id: chatService.newMessageId(uid, peerUid),
-                senderId: uid,
-                type: "image",
-                text: "",
-                imageUrl: url,
-                replyTo: replyTo || null,
-                createdAt: new Date()
-            };
+            imageUploads.enqueue({ files, uid, peerUid, replyTo });
+            stopTyping();
             setReplyTo(null);
-            await deliver(message);
-        } catch (nextError) {
-            toast.error(nextError.message || "Upload failed.");
-        } finally {
-            setUploading(false);
-        }
+        } catch (error) { toast.error(error.message || "Could not start upload."); }
     }
 
     async function handleReact(message, emoji) {
-        if (!message) return;
+        if (!message || reacting.current.has(message.id)) return;
         const toggled = toggleUserReaction(message.reactions, uid, emoji);
         if (!toggled.ok) {
             toast.error("You can add up to 5 different reactions to one message.");
@@ -372,6 +357,7 @@ export default function ChatPage() {
         // Instant feedback: the emoji shows on the very next frame while the
         // Firestore write happens in the background. No Telegram alert is
         // sent for reactions - only the in-app toast in NotificationSounds.
+        reacting.current.add(message.id);
         applyReactionPatch(message.id, uid, toggled.reactionMap);
         setMenuMessage((current) =>
             current?.id === message.id
@@ -389,6 +375,8 @@ export default function ChatPage() {
                     : current
             );
             toast.error(nextError.message);
+        } finally {
+            reacting.current.delete(message.id);
         }
     }
 
@@ -654,6 +642,10 @@ export default function ChatPage() {
                 )}
             </div>
 
+            {hiddenMessages.length ? <div className="border-t border-line bg-card px-3 py-2 text-xs">
+                <button type="button" className="font-semibold text-accent" onClick={() => setShowHidden((value) => !value)}>{showHidden ? "Hide" : "Restore deleted for me"} ({hiddenMessages.length})</button>
+                {showHidden ? <div className="max-h-32 overflow-auto">{hiddenMessages.map((message) => <div className="flex items-center justify-between gap-2 py-1" key={message.id}><span className="truncate">{message.deletedForEveryone ? "Deleted message" : message.type === "image" ? "Photo" : message.text || "Message"}</span><button className="font-semibold text-accent" type="button" onClick={() => restoreMessage(message)}>Restore</button></div>)}</div> : null}
+            </div> : null}
             <MessageComposer
                 value={draft}
                 onChange={handleDraftChange}
@@ -668,7 +660,6 @@ export default function ChatPage() {
                 }}
                 currentUid={uid}
                 peerName={peer?.displayName || "this user"}
-                disabled={uploading}
             />
 
             <MessageMenu
@@ -688,6 +679,7 @@ export default function ChatPage() {
                     setMenuMessage(null);
                     setConfirm({ message: menuMessage, scope: "everyone" });
                 }}
+                onRestoreForEveryone={() => restoreMessage(menuMessage, true)}
                 onDeletePermanently={() => {
                     setMenuMessage(null);
                     setConfirm({ message: menuMessage, scope: "permanent" });
@@ -705,11 +697,11 @@ export default function ChatPage() {
                 }
                 description={
                     confirm?.scope === "permanent"
-                        ? `This deleted message will be removed from both chats with no trace.`
+                        ? `This removes the message content from both chats. Existing backups or saved copies may remain.`
                         : confirm?.scope === "everyone"
                           ? `This message will be removed for you and ${
                                 peer?.displayName || "the other person"
-                            }. This cannot be undone.`
+                            }. You can restore it later.`
                           : "This message will be removed only from your view. The other person will still see it."
                 }
                 confirmLabel={

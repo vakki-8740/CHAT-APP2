@@ -15,6 +15,7 @@ import {
     serverTimestamp,
     increment,
     arrayUnion,
+    arrayRemove,
     deleteField
 } from "firebase/firestore";
 import { db, isFirebaseConfigured } from "./firebase";
@@ -412,21 +413,13 @@ export function createThreadService(collectionName) {
             requireDb();
             const chatId = makeChatId(uid, otherUid);
             try {
-                const patch = {
-                    deletedForEveryone: true,
-                    text: "",
-                    imageUrl: "",
-                    audioUrl: "",
-                    duration: 0,
-                    reactions: {},
-                    editedAt: serverTimestamp()
+                // Keep the message content so the sender can restore it later.
+                // This is a reversible hide, not secure erasure.
+                const patch = collectionName === "chats" ? { deletedForEveryone: true } : {
+                    deletedForEveryone: true, text: "", imageUrl: "", audioUrl: "",
+                    duration: 0, reactions: {}, editedAt: serverTimestamp(),
+                    ...(collectionName === "videoChats" ? { videoUrl: "", posterUrl: "", fileName: "", fileSize: 0 } : {})
                 };
-                if (collectionName === "videoChats") {
-                    patch.videoUrl = "";
-                    patch.posterUrl = "";
-                    patch.fileName = "";
-                    patch.fileSize = 0;
-                }
                 await updateDoc(messageRef(chatId, messageId), patch);
                 const snap = await getDoc(chatRef(uid, otherUid));
                 if (snap.exists() && snap.data().lastMessage?.id === messageId) {
@@ -437,6 +430,28 @@ export function createThreadService(collectionName) {
                 }
             } catch (error) {
                 throw toAppError(error, "Could not delete the message.");
+            }
+        },
+
+        async restoreForMe({ uid, otherUid, messageId }) {
+            await updateDoc(messageRef(makeChatId(uid, otherUid), messageId), { hiddenFor: arrayRemove(uid) });
+        },
+
+        async restoreForEveryone({ uid, otherUid, messageId }) {
+            const ref = messageRef(makeChatId(uid, otherUid), messageId);
+            const snap = await getDoc(ref);
+            if (!snap.exists() || snap.data().senderId !== uid || !snap.data().deletedForEveryone)
+                throw new AppError("permission-denied", "This message cannot be restored.");
+            const data = snap.data();
+            if ((data.hiddenFor || []).includes(uid) && (data.hiddenFor || []).includes(otherUid))
+                throw new AppError("validation/message", "Permanently deleted messages cannot be restored.");
+            if ((data.type === "text" && !data.text) || (data.type === "image" && !data.imageUrl))
+                throw new AppError("validation/message", "This older deleted message has no saved content to restore.");
+            await updateDoc(ref, { deletedForEveryone: false, restoredAt: serverTimestamp() });
+            const parent = chatRef(uid, otherUid);
+            const thread = await getDoc(parent);
+            if (thread.exists() && thread.data().lastMessage?.id === messageId) {
+                await updateDoc(parent, { "lastMessage.text": previewForMessage(data.type, data.text), "lastMessage.deletedForEveryone": false });
             }
         },
 
@@ -455,7 +470,11 @@ export function createThreadService(collectionName) {
                     );
                 }
 
-                await updateDoc(ref, { hiddenFor: arrayUnion(uid, otherUid) });
+                // Remove the retained message content when the sender chooses permanent deletion.
+                await updateDoc(ref, collectionName === "chats" ? {
+                    hiddenFor: arrayUnion(uid, otherUid), text: "", imageUrl: "", audioUrl: "",
+                    duration: 0, reactions: {}, restoredAt: deleteField()
+                } : { hiddenFor: arrayUnion(uid, otherUid) });
 
                 const chatSnap = await getDoc(chatRef(uid, otherUid));
                 if (!chatSnap.exists() || chatSnap.data().lastMessage?.id !== messageId) {

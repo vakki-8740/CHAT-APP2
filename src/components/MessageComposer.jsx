@@ -43,9 +43,9 @@ export function MessageComposer({
     }
 
     function handleFile(event) {
-        const file = event.target.files?.[0];
+        const files = Array.from(event.target.files || []);
         event.target.value = "";
-        if (file) onImageSelected?.(file);
+        if (files.length) onImageSelected?.(files);
     }
 
     const overLimit = value.length > limits.messageMaxLength;
@@ -85,6 +85,7 @@ export function MessageComposer({
                             ref={fileRef}
                             type="file"
                             accept="image/*"
+                            multiple
                             className="hidden"
                             onChange={handleFile}
                         />
@@ -92,7 +93,7 @@ export function MessageComposer({
                             type="button"
                             onClick={() => fileRef.current?.click()}
                             className="mb-0.5 flex size-9 shrink-0 items-center justify-center rounded-full text-muted hover:bg-bg hover:text-accent"
-                            aria-label="Send a photo"
+                            aria-label="Send up to 20 photos"
                             disabled={disabled}
                         >
                             <ImagePlus className="size-5" />

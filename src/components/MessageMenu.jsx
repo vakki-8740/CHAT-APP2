@@ -29,7 +29,8 @@ export function MessageMenu({
     onReact,
     onDeleteForMe,
     onDeleteForEveryone,
-    onDeletePermanently
+    onDeletePermanently,
+    onRestoreForEveryone
 }) {
     if (!message) return null;
 
@@ -96,6 +97,7 @@ export function MessageMenu({
                         onClick={onDeleteForMe}
                         danger
                     />
+                    {mine && deleted ? <Action icon={Reply} label="Restore for everyone" onClick={onRestoreForEveryone} /> : null}
                     {mine && deleted ? (
                         <Action
                             icon={Trash2}

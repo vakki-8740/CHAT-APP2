@@ -175,7 +175,7 @@ service cloud.firestore {
               resource.data.senderId == request.auth.uid
               && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
                 'text', 'imageUrl', 'audioUrl', 'duration', 'editedAt',
-                'deletedForEveryone', 'reactions', 'hiddenFor'
+                'deletedForEveryone', 'reactions', 'hiddenFor', 'restoredAt'
               ])
             )
             || (

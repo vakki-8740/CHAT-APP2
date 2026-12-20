@@ -167,6 +167,7 @@ export function ChatBubble({
                             )
                         ) : null}
                         {message.editedAt && !deleted ? <span>· edited</span> : null}
+                        {message.restoredAt && !deleted ? <span>· restored</span> : null}
                     </p>
                 </div>
 

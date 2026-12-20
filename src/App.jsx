@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
+import { ImageUploadProvider } from "./context/ImageUploadContext";
 import { CallProvider } from "./context/CallContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import { ToastProvider } from "./context/ToastContext";
@@ -19,6 +20,7 @@ import VoiceChatPage from "./pages/VoiceChatPage";
 import VideoPackPage from "./pages/VideoPackPage";
 import VideoChatPage from "./pages/VideoChatPage";
 import ProfilePage from "./pages/ProfilePage";
+import SettingsPage from "./pages/SettingsPage";
 
 export default function App() {
     const [unlocked, setUnlocked] = useState(false);
@@ -37,7 +39,8 @@ export default function App() {
 
     function handleUnlock() {
         setUnlocked(true);
-        setShowOpeningAnimation(true);
+        try { setShowOpeningAnimation(localStorage.getItem("opening-animation") !== "off"); }
+        catch { setShowOpeningAnimation(true); }
     }
 
     return (
@@ -50,6 +53,7 @@ export default function App() {
                 ) : (
                     <AuthProvider>
                         <CallProvider>
+                            <ImageUploadProvider>
                             <BrowserRouter>
                                 <Routes>
                                     <Route path="/login" element={<LoginPage />} />
@@ -70,6 +74,7 @@ export default function App() {
                                                 </>
                                             ) : null}
                                             <Route path="/profile" element={<ProfilePage />} />
+                                            <Route path="/settings" element={<SettingsPage />} />
                                         </Route>
                                         <Route path="/chat/:uid" element={<ChatPage />} />
                                         {isStorageConfigured ? (
@@ -89,6 +94,7 @@ export default function App() {
                                 </Routes>
                             </BrowserRouter>
                             <CallOverlay />
+                            </ImageUploadProvider>
                         </CallProvider>
                     </AuthProvider>
                 )}

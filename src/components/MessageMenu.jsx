@@ -97,7 +97,7 @@ export function MessageMenu({
                         onClick={onDeleteForMe}
                         danger
                     />
-                    {mine && deleted ? <Action icon={Reply} label="Restore for everyone" onClick={onRestoreForEveryone} /> : null}
+                    {mine && deleted && onRestoreForEveryone ? <Action icon={Reply} label="Restore for everyone" onClick={onRestoreForEveryone} /> : null}
                     {mine && deleted ? (
                         <Action
                             icon={Trash2}

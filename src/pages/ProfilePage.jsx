@@ -1,3 +1,4 @@
+import { ErrorPopup } from "../components/ErrorPopup";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Camera, LogOut, Pencil, Phone, X } from "lucide-react";
@@ -103,7 +104,6 @@ export default function ProfilePage() {
             setEditing(false);
         } catch (nextError) {
             setError(nextError.message || "Could not save your profile.");
-            toast.error(nextError.message || "Could not save your profile.");
         } finally {
             setSaving(false);
         }
@@ -266,11 +266,7 @@ export default function ProfilePage() {
                                 placeholder="Tell others a little about you"
                                 hint={`${bio.length} / ${limits.bioMaxLength}`}
                             />
-                            {error ? (
-                                <p className="text-xs text-danger" role="alert">
-                                    {error}
-                                </p>
-                            ) : null}
+                            <ErrorPopup message={error} onDismiss={() => setError("")} />
                             <button
                                 type="button"
                                 className="btn btn-primary btn-full"

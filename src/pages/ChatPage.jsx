@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, CalendarDays, MessageSquare, WifiOff, X } from "lucide-react";
 import { Avatar } from "../components/Avatar";
+import { BulkRow, BulkToolbar, useBulkSelect } from "../components/BulkSelect";
 import { ChatBubble } from "../components/ChatBubble";
 import { DayDivider } from "../components/DayDivider";
 import { CallButton } from "../components/CallButton";
@@ -179,6 +180,8 @@ export default function ChatPage() {
         } catch (error) { toast.error(error.message || "Could not restore message."); }
         setMenuMessage(null);
     }
+
+    const bulk = useBulkSelect({ service: chatService, uid, peerUid, messages });
 
     const combined = useMemo(() => {
         const list = [...visibleMessages];
@@ -475,6 +478,8 @@ export default function ChatPage() {
                 }
             />
 
+            <BulkToolbar bulk={bulk} />
+
             <div className="flex-1 overflow-y-auto overscroll-contain px-3 py-3 scrollbar-thin">
                 <div className="mx-auto mb-3 flex w-full max-w-xl flex-col items-center gap-2">
                     <div className="flex flex-wrap items-center justify-center gap-2">
@@ -621,7 +626,7 @@ export default function ChatPage() {
                                         {showDay ? (
                                             <DayDivider value={message.createdAt} />
                                         ) : null}
-                                        <ChatBubble
+                                        <BulkRow bulk={bulk} message={message}><ChatBubble
                                             message={message}
                                             mine={message.senderId === uid}
                                             currentUid={uid}
@@ -632,7 +637,7 @@ export default function ChatPage() {
                                             onOpenImage={setLightbox}
                                             onRetry={(item) => deliver(item)}
                                             onReact={(emoji) => handleReact(message, emoji)}
-                                        />
+                                        /></BulkRow>
                                     </div>
                                 );
                             })}

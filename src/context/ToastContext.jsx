@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
 import { AlertCircle, CheckCircle2, Info, X } from "lucide-react";
+import { NoticeMotion } from "../components/NoticeMotion";
 import { cn } from "../utils/cn";
 
 const ToastContext = createContext(null);
@@ -27,10 +28,9 @@ export function ToastProvider({ children }) {
         (message, type = "info") => {
             const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
             setToasts((list) => [...list.slice(-2), { id, message, type }]);
-            window.setTimeout(() => remove(id), 4200);
             return id;
         },
-        [remove]
+        []
     );
 
     const value = useMemo(
@@ -54,24 +54,13 @@ export function ToastProvider({ children }) {
                 {toasts.map((toast) => {
                     const Icon = ICONS[toast.type] || Info;
                     return (
-                        <div
-                            key={toast.id}
-                            className="animate-fade-in pointer-events-auto flex w-full max-w-sm items-start gap-2.5 rounded-lg border border-line bg-card px-3 py-2.5 shadow-card"
-                        >
-                            <Icon
-                                className={cn("mt-0.5 size-4 shrink-0", TONES[toast.type])}
-                                aria-hidden="true"
-                            />
-                            <p className="flex-1 text-sm leading-snug">{toast.message}</p>
-                            <button
-                                type="button"
-                                onClick={() => remove(toast.id)}
-                                className="rounded p-0.5 text-muted hover:text-ink"
-                                aria-label="Dismiss notification"
-                            >
-                                <X className="size-3.5" />
-                            </button>
-                        </div>
+                        <NoticeMotion key={toast.id} onDismiss={() => remove(toast.id)} className="pointer-events-auto w-full max-w-sm rounded-lg border border-line bg-card shadow-card">
+                            {(close) => <div className="flex items-start gap-2.5 px-3 py-2.5">
+                                <Icon className={cn("mt-0.5 size-4 shrink-0", TONES[toast.type])} aria-hidden="true" />
+                                <p className="flex-1 text-sm leading-snug">{toast.message}</p>
+                                <button type="button" onClick={close} className="rounded p-0.5 text-muted hover:text-ink" aria-label="Dismiss notification"><X className="size-3.5" /></button>
+                            </div>}
+                        </NoticeMotion>
                     );
                 })}
             </div>

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Camera, Film, Send, Upload, X } from "lucide-react";
 import { Avatar } from "../components/Avatar";
+import { BulkRow, BulkToolbar, useBulkSelect } from "../components/BulkSelect";
 import { ChatBubble } from "../components/ChatBubble";
 import { DayDivider } from "../components/DayDivider";
 import { CallButton } from "../components/CallButton";
@@ -150,6 +151,8 @@ export default function VideoChatPage() {
             ),
         [messages, uid, pending]
     );
+
+    const bulk = useBulkSelect({ service: videoService, uid, peerUid, messages });
 
     const combined = useMemo(() => {
         const list = [...visibleMessages];
@@ -425,6 +428,8 @@ export default function VideoChatPage() {
                 }
             />
 
+            <BulkToolbar bulk={bulk} />
+
             <div className="flex-1 overflow-y-auto overscroll-contain px-3 py-3 scrollbar-thin">
                 {loading ? (
                     <div className="flex items-center justify-center gap-2 py-10 text-sm text-muted">
@@ -462,7 +467,7 @@ export default function VideoChatPage() {
                                         {showDay ? (
                                             <DayDivider value={message.createdAt} />
                                         ) : null}
-                                        <ChatBubble
+                                        <BulkRow bulk={bulk} message={message}><ChatBubble
                                             message={message}
                                             mine={message.senderId === uid}
                                             currentUid={uid}
@@ -483,7 +488,7 @@ export default function VideoChatPage() {
                                                 })
                                             }
                                             onReact={(emoji) => handleReact(message, emoji)}
-                                        />
+                                        /></BulkRow>
                                     </div>
                                 );
                             })}

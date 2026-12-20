@@ -1,5 +1,6 @@
+import { ErrorPopup } from "../components/ErrorPopup";
 import { useEffect, useRef, useState } from "react";
-import { AlertCircle, KeyRound, LockKeyhole, ScanFace } from "lucide-react";
+import { KeyRound, LockKeyhole, ScanFace } from "lucide-react";
 import { BrandMark } from "../components/BrandMark";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { PinInputField } from "../components/PinInputField";
@@ -91,15 +92,7 @@ export default function LockPage({ onUnlock }) {
                             />
                         </div>
 
-                        {error ? (
-                            <p
-                                className="flex items-start gap-2 rounded-md border border-danger/25 bg-danger/5 px-3 py-2 text-xs text-danger"
-                                role="alert"
-                            >
-                                <AlertCircle className="mt-0.5 size-3.5 shrink-0" />
-                                <span>{error}</span>
-                            </p>
-                        ) : null}
+                        <ErrorPopup message={error} onDismiss={() => setError("")} />
 
                         {faceEnabled ? (
                             <button type="button" onClick={handleFaceUnlock} disabled={faceBusy} className="btn btn-outline btn-full">

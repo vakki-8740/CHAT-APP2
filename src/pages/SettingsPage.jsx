@@ -1,3 +1,4 @@
+import { ErrorPopup } from "../components/ErrorPopup";
 import { useState } from "react";
 import { Check, KeyRound, ScanFace, Type, X } from "lucide-react";
 import { AppHeader } from "../components/AppHeader";
@@ -204,11 +205,7 @@ export default function SettingsPage() {
                                 value={passwordConfirm}
                                 onChange={(event) => setPasswordConfirm(event.target.value)}
                             />
-                            {passwordError ? (
-                                <p className="text-xs text-danger" role="alert">
-                                    {passwordError}
-                                </p>
-                            ) : null}
+                            <ErrorPopup message={passwordError} onDismiss={() => setPasswordError("")} />
                             <button
                                 type="button"
                                 className="btn btn-primary btn-full"

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { NoticeMotion } from "./NoticeMotion";
 import { useNavigate } from "react-router-dom";
 import { Heart, MessageCircle, Video, Volume2, X } from "lucide-react";
 import { chatService } from "../services/chatService";
@@ -120,7 +121,6 @@ export function NotificationSounds({ uid }) {
                                         senderName: sender?.displayName || "New message"
                                     }
                                 ]);
-                                window.setTimeout(() => dismiss(item.id), 7000);
                             });
                     }
                 },
@@ -150,10 +150,8 @@ export function NotificationSounds({ uid }) {
                           ? Video
                           : MessageCircle;
                 return (
-                    <div
-                        key={item.id}
-                        className="animate-fade-in pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-xl border border-line bg-card p-3 shadow-card"
-                    >
+                    <NoticeMotion key={item.id} onDismiss={() => dismiss(item.id)} className="pointer-events-auto w-full max-w-sm rounded-xl border border-line bg-card shadow-card">
+                    {(close) => <div className="flex items-center gap-3 p-3">
                         <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent/10 text-accent">
                             <Icon className="size-5" aria-hidden="true" />
                         </div>
@@ -174,13 +172,14 @@ export function NotificationSounds({ uid }) {
                         </button>
                         <button
                             type="button"
-                            onClick={() => dismiss(item.id)}
+                            onClick={close}
                             className="rounded-md p-1.5 text-muted hover:bg-soft hover:text-ink"
                             aria-label="Dismiss notification"
                         >
                             <X className="size-4" />
                         </button>
-                    </div>
+                    </div>}
+                    </NoticeMotion>
                 );
             })}
         </div>

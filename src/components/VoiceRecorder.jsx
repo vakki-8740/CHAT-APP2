@@ -1,3 +1,4 @@
+import { ErrorPopup } from "./ErrorPopup";
 import { useEffect, useRef, useState } from "react";
 import { Mic, RotateCcw, Send, Square, X } from "lucide-react";
 import { VoicePlayer } from "./VoicePlayer";
@@ -265,9 +266,7 @@ export function VoiceRecorder({
                 <Mic className="size-5" />
                 Record
             </button>
-            {error ? (
-                <p className="mt-1 text-right text-2xs text-danger">{error}</p>
-            ) : null}
+            <ErrorPopup message={error} onDismiss={() => setError("")} />
         </div>
     );
 }

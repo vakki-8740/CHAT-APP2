@@ -1,6 +1,7 @@
+import { ErrorPopup } from "../components/ErrorPopup";
 import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
-import { AlertCircle, LockKeyhole, Smartphone, UserRound } from "lucide-react";
+import { LockKeyhole, Smartphone, UserRound } from "lucide-react";
 import { BrandMark } from "../components/BrandMark";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { Field } from "../components/Field";
@@ -143,15 +144,7 @@ export default function RegisterPage() {
                             </div>
                         ) : null}
 
-                        {error ? (
-                            <p
-                                className="flex items-start gap-2 rounded-md border border-danger/25 bg-danger/5 px-3 py-2 text-xs text-danger"
-                                role="alert"
-                            >
-                                <AlertCircle className="mt-0.5 size-3.5 shrink-0" />
-                                <span>{error}</span>
-                            </p>
-                        ) : null}
+                        <ErrorPopup message={error} onDismiss={() => setError("")} />
 
                         <button
                             type="submit"

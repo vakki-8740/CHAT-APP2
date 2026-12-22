@@ -25,6 +25,8 @@ import {
     Settings2,
     ShieldAlert,
     ShieldCheck,
+    Trash2,
+    Ban,
     Users,
     Video
 } from "lucide-react";
@@ -37,6 +39,7 @@ import { Avatar } from "../components/Avatar";
 import { SearchBar } from "../components/SearchBar";
 import { VoicePlayer } from "../components/VoicePlayer";
 import { VideoPlayerCard } from "../components/VideoPlayerCard";
+import { ConfirmDialog } from "../components/ConfirmDialog";
 import { ImageLightbox } from "../components/ImageLightbox";
 import { Spinner } from "../components/LoadingScreen";
 import { isFirebaseConfigured } from "../config/env";
@@ -55,6 +58,7 @@ import { saveVideoDriveScriptUrl, useAdminData } from "./adminDataService";
 const TABS = [
     { id: "overview", label: "Overview", icon: LayoutDashboard },
     { id: "users", label: "Users", icon: Users },
+    { id: "deletedUsers", label: "Deleted", icon: Trash2 },
     { id: "chats", label: "Chats", icon: MessageSquare },
     { id: "images", label: "Images", icon: ImageIcon },
     { id: "voice", label: "Voice Packs", icon: Mic },
@@ -695,6 +699,19 @@ function AdminWorkspace({ onLock }) {
     } = useAdminData(true);
 
     const [activeTab, setActiveTab] = useState("overview");
+    const [accountAction, setAccountAction] = useState(null);
+    const [accountActionBusy, setAccountActionBusy] = useState(false);
+    async function applyAccountAction() {
+        if (!accountAction || accountActionBusy) return;
+        if (accountAction.user.uid === auth?.currentUser?.uid) { toast.error("You cannot change your own admin account."); return; }
+        setAccountActionBusy(true);
+        try {
+            await updateDoc(doc(db, "users", accountAction.user.uid), { accountState: accountAction.state });
+            toast.success(accountAction.state === "deleted" ? "User moved to Deleted." : accountAction.state === "blocked" ? "User blocked." : "User restored.");
+            setAccountAction(null);
+        } catch (error) { toast.error(error.message || "Could not update the user."); }
+        finally { setAccountActionBusy(false); }
+    }
     const [selectedChatId, setSelectedChatId] = useState("");
     const [userFilterUid, setUserFilterUid] = useState("");
     const [searchQuery, setSearchQuery] = useState("");
@@ -820,7 +837,7 @@ function AdminWorkspace({ onLock }) {
 
     const filteredUsers = useMemo(
         () =>
-            users.filter((u) =>
+            users.filter((u) => u.accountState !== "deleted" && u.accountState !== "purging" &&
                 matchesSearch(u.uid, "", `${u.displayName || ""} ${u.bio || ""}`)
             ),
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -977,7 +994,8 @@ function AdminWorkspace({ onLock }) {
                             const active = activeTab === tab.id;
                             const count =
                                 tab.id === "users"
-                                    ? users.length
+                                    ? users.filter((u) => u.accountState !== "deleted" && u.accountState !== "purging").length
+                                    : tab.id === "deletedUsers" ? users.filter((u) => ["deleted", "purging"].includes(u.accountState)).length
                                     : tab.id === "chats"
                                       ? chatThreads.length
                                       : tab.id === "images"
@@ -1377,6 +1395,8 @@ function AdminWorkspace({ onLock }) {
                     </div>
                 ) : null}
 
+                <ConfirmDialog open={Boolean(accountAction)} title={accountAction?.state === "deleted" ? "Move user to Deleted?" : accountAction?.state === "blocked" ? "Block this user?" : "Restore this user?"} description={accountAction ? `${accountAction.user.displayName || "User"} (${accountAction.user.uid}). ${accountAction.state === "deleted" ? "They will lose app access and be hidden from the user list, but no data is permanently erased." : accountAction.state === "blocked" ? "They will lose app access and be hidden from user lists. You can unblock them later." : "Their previous approval status will still apply."}` : ""} confirmLabel={accountAction?.state === "deleted" ? "Move to Deleted" : accountAction?.state === "blocked" ? "Block" : "Restore"} busy={accountActionBusy} onConfirm={applyAccountAction} onCancel={() => setAccountAction(null)} />
+
                 {/* ==================== USERS TAB ==================== */}
                 {!loading && activeTab === "users" ? (
                     filteredUsers.length === 0 ? (
@@ -1427,7 +1447,7 @@ function AdminWorkspace({ onLock }) {
                                                         <Phone className="size-3" />
                                                         {user.mobileNumber || "No number"}
                                                     </p>
-                                                    <p className="mt-1 text-xs font-semibold">Status: {user.approvalStatus || "approved (existing)"}</p>
+                                                    <p className="mt-1 text-xs font-semibold">Status: {user.accountState === "blocked" ? "Blocked" : user.approvalStatus || "approved (existing)"}</p>
                                                     {user.approvalStatus === "pending" || user.approvalStatus === "rejected" ? <div className="mt-2 flex flex-wrap gap-2">
                                                         <button type="button" className="btn btn-primary btn-sm" onClick={async () => { try { await updateDoc(doc(db, "users", user.uid), { approvalStatus: "approved" }); toast.success("Account approved."); } catch (error) { toast.error(error.message || "Could not approve account."); } }}>Approve</button>
                                                         {user.approvalStatus === "pending" ? <button type="button" className="btn btn-outline btn-sm" onClick={async () => { try { await updateDoc(doc(db, "users", user.uid), { approvalStatus: "rejected" }); toast.success("Account request rejected."); } catch (error) { toast.error(error.message || "Could not reject account."); } }}>Reject</button> : null}
@@ -1470,6 +1490,10 @@ function AdminWorkspace({ onLock }) {
                                             </div>
                                         </div>
 
+                                        <div className="mt-3 flex flex-wrap gap-2">
+                                            <button type="button" className="btn btn-outline btn-sm" onClick={() => setAccountAction({ user, state: user.accountState === "blocked" ? "active" : "blocked" })}><Ban className="size-4" /> {user.accountState === "blocked" ? "Unblock" : "Block"}</button>
+                                            <button type="button" className="btn btn-outline btn-sm text-danger" onClick={() => setAccountAction({ user, state: "deleted" })}><Trash2 className="size-4" /> Move to deleted</button>
+                                        </div>
                                         <div className="mt-3 grid grid-cols-3 gap-1.5">
                                             <button
                                                 type="button"
@@ -1498,6 +1522,20 @@ function AdminWorkspace({ onLock }) {
                             })}
                         </div>
                     )
+                ) : null}
+
+                {!loading && activeTab === "deletedUsers" ? (
+                    <div className="space-y-3">
+                        <p className="text-xs text-muted">These accounts are hidden and cannot use the app. Moving here does not erase Firebase Auth, chats, media or backups.</p>
+                        {users.filter((u) => ["deleted", "purging"].includes(u.accountState) && matchesSearch(u.uid, "", `${u.displayName || ""} ${u.bio || ""}`)).map((user) => (
+                            <div key={user.uid} className="panel flex flex-wrap items-center justify-between gap-3 p-4">
+                                <div className="min-w-0"><p className="font-bold">{user.displayName || "Unnamed"}</p><p className="text-xs text-muted">{user.mobileNumber || "No number"} · UID: {user.uid}</p></div>
+                                <button type="button" className="btn btn-outline btn-sm" onClick={() => setAccountAction({ user, state: "active" })}>Restore user</button>
+                            </div>
+                        ))}
+                        {!users.some((u) => ["deleted", "purging"].includes(u.accountState)) ? <EmptyBox label="No deleted users." /> : null}
+                        <p className="rounded-lg border border-warn/30 bg-warn/10 p-3 text-xs text-muted">Permanent account, chat and media removal is not configured. Do not assume that users in this list have been permanently erased.</p>
+                    </div>
                 ) : null}
 
                 {/* ==================== CHATS TAB ==================== */}

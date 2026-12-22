@@ -1,0 +1,9 @@
+# Account blocking and deleted list — partial implementation
+
+The admin Users tab can block/unblock a user and move a user to the Deleted tab. Deleted users can be restored. These operations set a Firestore profile `accountState` of active, blocked, or deleted; they DO NOT delete Firebase Authentication accounts, chats, media, archive records, or backups. Firebase Auth may still accept the password, but the application and the updated Firestore/Storage rules and updated authenticated API endpoints deny blocked/deleted accounts. Existing signed media URLs and other cached or external copies may still work. This does not revoke already-issued bearer URLs.
+
+PERMANENT DELETION IS NOT IMPLEMENTED. Do not represent a deleted-list entry as erased. It requires a trusted backend with Firebase Admin credentials, explicit authorization and audit, a resilient/retryable purge job for Authentication, Firestore documents/subcollections, Firebase Storage, Google Drive and any HTTP media provider, handling shared conversations, and clear treatment of backups/cached links. The user requested removing shared conversations and media, which affects other participants. Test that path in a staging project before production. Never expose Admin credentials in frontend code or VITE_* variables.
+
+Staging checks: latest rules were tested with Firestore/Storage emulators for blocking, restore, soft deletion, denial of blocked account reads and writes, and preventing an approved participant from sending a new message to a blocked participant. This is not a production end-to-end test.
+
+Deployment requires the account approval migration described in APPROVAL-SETUP.md, as well as deploying the latest Firestore and Storage rules, API, admin and user frontend together. Do not deploy frontend alone or use old rules: UI-only hiding is not access control. Test on a non-production Firebase project first. Existing user sessions may need to reauthenticate.

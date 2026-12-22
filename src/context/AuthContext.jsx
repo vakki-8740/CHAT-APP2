@@ -67,7 +67,7 @@ export function AuthProvider({ children }) {
         };
     }, [firebaseUser]);
 
-    const hasProfile = Boolean(profile && (!profile.approvalStatus || profile.approvalStatus === "approved"));
+    const hasProfile = Boolean(profile && (!profile.approvalStatus || profile.approvalStatus === "approved") && (!profile.accountState || profile.accountState === "active"));
 
     useEffect(() => {
         if (!firebaseUser || !hasProfile) return undefined;

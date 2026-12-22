@@ -115,6 +115,8 @@ export async function verifyFirebaseUser(request, { allowPending = false } = {})
             const profileRes = await fetch(profileUrl, { headers: { Authorization: `Bearer ${idToken}` }, cache: "no-store" });
             if (!profileRes.ok) return null;
             const profile = await profileRes.json();
+            const accountState = profile?.fields?.accountState?.stringValue || "active";
+            if (accountState !== "active") return null;
             approvalStatus = profile?.fields?.approvalStatus?.stringValue || "";
             displayName = String(profile?.fields?.displayName?.stringValue || "").slice(0, 40);
             if (approvalStatus && approvalStatus !== "approved" && !(allowPending && approvalStatus === "pending")) return null;

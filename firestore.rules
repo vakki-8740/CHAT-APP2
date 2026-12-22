@@ -15,7 +15,8 @@ service cloud.firestore {
     function approved() {
       let profile = /databases/$(database)/documents/users/$(request.auth.uid);
       return signedIn() && exists(profile)
-        && (!get(profile).data.keys().hasAny(['approvalStatus']) || get(profile).data.approvalStatus == 'approved');
+        && (!get(profile).data.keys().hasAny(['approvalStatus']) || get(profile).data.approvalStatus == 'approved')
+        && (!get(profile).data.keys().hasAny(['accountState']) || get(profile).data.accountState == 'active');
     }
 
     function isSelf(uid) {
@@ -25,7 +26,8 @@ service cloud.firestore {
     function approvedUser(uid) {
       let profile = /databases/$(database)/documents/users/$(uid);
       return exists(profile)
-        && (!get(profile).data.keys().hasAny(['approvalStatus']) || get(profile).data.approvalStatus == 'approved');
+        && (!get(profile).data.keys().hasAny(['approvalStatus']) || get(profile).data.approvalStatus == 'approved')
+        && (!get(profile).data.keys().hasAny(['accountState']) || get(profile).data.accountState == 'active');
     }
 
     function validParticipants(data) {
@@ -65,6 +67,9 @@ service cloud.firestore {
         && request.resource.data.photoURL is string;
 
       allow update: if (isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['accountState'])
+        && request.resource.data.accountState in ['active', 'blocked', 'deleted'])
+        || (isAdmin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['approvalStatus'])
         && request.resource.data.approvalStatus in ['approved', 'rejected', 'pending'])
         || (isSelf(uid)
@@ -142,6 +147,7 @@ service cloud.firestore {
         ]);
 
       allow update: if isParticipant(resource.data)
+        && validParticipants(resource.data)
         && isParticipant(request.resource.data)
         && request.resource.data.participants == resource.data.participants
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
@@ -190,6 +196,7 @@ service cloud.firestore {
               || request.auth.uid in parentThread().data.participants));
 
         allow create: if approved()
+          && validParticipants(parentThread().data)
           && request.auth.uid in parentThread().data.participants
           && request.resource.data.senderId == request.auth.uid
           && request.resource.data.type in ['text', 'image']
@@ -267,6 +274,7 @@ service cloud.firestore {
         ]);
 
       allow update: if isParticipant(resource.data)
+        && validParticipants(resource.data)
         && isParticipant(request.resource.data)
         && request.resource.data.participants == resource.data.participants
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
@@ -315,6 +323,7 @@ service cloud.firestore {
               || request.auth.uid in parentThread().data.participants));
 
         allow create: if approved()
+          && validParticipants(parentThread().data)
           && request.auth.uid in parentThread().data.participants
           && request.resource.data.senderId == request.auth.uid
           && request.resource.data.type == 'voice'
@@ -392,6 +401,7 @@ service cloud.firestore {
         ]);
 
       allow update: if isParticipant(resource.data)
+        && validParticipants(resource.data)
         && isParticipant(request.resource.data)
         && request.resource.data.participants == resource.data.participants
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
@@ -440,6 +450,7 @@ service cloud.firestore {
               || request.auth.uid in parentThread().data.participants));
 
         allow create: if approved()
+          && validParticipants(parentThread().data)
           && request.auth.uid in parentThread().data.participants
           && request.resource.data.senderId == request.auth.uid
           && request.resource.data.type == 'video'

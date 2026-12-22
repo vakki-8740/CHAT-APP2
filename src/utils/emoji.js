@@ -1,13 +1,33 @@
 export const MAX_REACTIONS_PER_USER = 5;
 
 export const REACTION_PALETTE = [
-    "😀","😅","😂","🤣","🥰","☺️","👍","😊","😍","🤩",
-    "😘","😚","🤪","😜","😝","😛","😋","🤤","🥲","🙂",
-    "😭","🥹","🥺","😔","😥","😢","☹️","🫤","😕","😓",
-    "🙄","😤","😠","🤨","🧐","🙈","🙊","😹","❤️","💝",
-    "❤️‍🩹","💞","👀","🫦","👄","🙏","🤦","🤷","🙅","🙆",
-    "🙎","🙋","💁","💐","🌸","🪷","🥀","👩‍❤️‍👨"
+    "❤️", "😂", "😍", "👍", "🥰", "😘", "😭", "😊", "🔥", "😮",
+    "👏", "🙏", "💔", "🤣", "😁", "😢", "🥺", "🤗", "🙂", "😀",
+    "😅", "☺️", "🤩", "😚", "🤪", "😜", "😝", "😛", "😋", "🤤",
+    "🥲", "🥹", "😔", "😥", "☹️", "🫤", "😕", "😓", "🙄", "😤",
+    "😠", "🤨", "🧐", "🙈", "🙊", "😹", "💝", "❤️‍🩹", "💞", "👀",
+    "🫦", "👄", "🤦", "🤷", "🙅", "🙆", "🙎", "🙋", "💁", "💐",
+    "🌸", "🪷", "🥀", "👩‍❤️‍👨"
 ];
+
+const REACTION_USAGE_KEY = "chat-app-reaction-usage-v1";
+export function recordReactionUse(emoji) {
+    if (!REACTION_PALETTE.includes(emoji)) return;
+    try {
+        const parsed = JSON.parse(localStorage.getItem(REACTION_USAGE_KEY) || "{}");
+        const counts = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+        counts[emoji] = Math.min(1000000, (Number(counts[emoji]) || 0) + 1);
+        localStorage.setItem(REACTION_USAGE_KEY, JSON.stringify(counts));
+    } catch { /* Keep reactions working when local storage is unavailable. */ }
+}
+export function rankedReactions() {
+    let counts = {};
+    try { counts = JSON.parse(localStorage.getItem(REACTION_USAGE_KEY) || "{}"); } catch { /* defaults */ }
+    if (!counts || typeof counts !== "object" || Array.isArray(counts)) counts = {};
+    return REACTION_PALETTE.map((emoji, index) => ({ emoji, index, count: Number(counts[emoji]) || 0 }))
+        .sort((a, b) => b.count - a.count || a.index - b.index)
+        .map((item) => item.emoji);
+}
 
 export const EMOJI_PALETTE = [
     "😀","😄","😁","😆","😅","😂","🙂","😉","😊","😍",

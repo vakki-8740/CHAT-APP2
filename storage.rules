@@ -10,7 +10,8 @@ service firebase.storage {
     function approved() {
       let profile = /databases/(default)/documents/users/$(request.auth.uid);
       return signedIn() && firestore.exists(profile)
-        && (!firestore.get(profile).data.keys().hasAny(['approvalStatus']) || firestore.get(profile).data.approvalStatus == 'approved');
+        && (!firestore.get(profile).data.keys().hasAny(['approvalStatus']) || firestore.get(profile).data.approvalStatus == 'approved')
+        && (!firestore.get(profile).data.keys().hasAny(['accountState']) || firestore.get(profile).data.accountState == 'active');
     }
 
     // Chat ids are "<uidA>_<uidB>" (Firebase uids never contain "_").

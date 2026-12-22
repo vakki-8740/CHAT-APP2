@@ -20,7 +20,7 @@ import { userService } from "../services/userService";
 import { storageStatus, uploadFile } from "../services/storageAdapter";
 import { validateFile } from "../utils/validation";
 import { usePeerPresence } from "../hooks/usePeerPresence";
-import { useReactionQueue } from "../hooks/useReactionQueue";
+import { useInstantReactions } from "../hooks/useInstantReactions";
 import { toDate } from "../utils/format";
 import { getAudioDuration } from "../utils/files";
 import { limits } from "../config/app";
@@ -37,7 +37,7 @@ export default function VoiceChatPage() {
     const peerPresence = usePeerPresence(peer, uid, peerUid);
     const {
         chat,
-        messages,
+        messages: rawMessages,
         loading,
         error,
         retry,
@@ -45,7 +45,8 @@ export default function VoiceChatPage() {
 
     const [replyTo, setReplyTo] = useState(null);
     const [menuMessage, setMenuMessage] = useState(null);
-    const handleReact = useReactionQueue({ service: voiceService, uid, peerUid, toast, setMenuMessage });
+    const { messages, react: handleReact } = useInstantReactions({ service: voiceService, uid, peerUid, messages: rawMessages, toast });
+    const currentMenuMessage = messages.find((item) => item.id === menuMessage?.id) || menuMessage;
     const [confirm, setConfirm] = useState(null);
     const [confirmBusy, setConfirmBusy] = useState(false);
     const [pending, setPending] = useState([]);
@@ -447,14 +448,14 @@ export default function VoiceChatPage() {
             </div>
 
             <MessageMenu
-                message={menuMessage}
+                message={currentMenuMessage}
                 mine={menuMessage?.senderId === uid}
                 currentUid={uid}
                 onClose={() => setMenuMessage(null)}
                 onReply={() => handleReply(menuMessage)}
                 onEdit={() => setMenuMessage(null)}
                 onCopy={() => setMenuMessage(null)}
-                onReact={(emoji) => handleReact(menuMessage, emoji)}
+                onReact={(emoji) => handleReact(currentMenuMessage, emoji)}
                 onDeleteForMe={() => {
                     setMenuMessage(null);
                     setConfirm({ message: menuMessage, scope: "me" });

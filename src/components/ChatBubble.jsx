@@ -49,7 +49,7 @@ export function ChatBubble({
     const timer = useRef(null);
     const suppressClickUntil = useRef(0);
     const [swipeOffset, setSwipeOffset] = useState(0);
-    const canAct = !message.status && !message.pending;
+    const canAct = !message.status;
 
     function clearGesture() {
         window.clearTimeout(timer.current);

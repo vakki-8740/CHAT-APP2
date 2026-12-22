@@ -42,6 +42,10 @@ export function ProtectedLayout() {
         );
     }
 
+    if (profile?.accountState && profile.accountState !== "active") {
+        return <div className="app-frame flex min-h-[100dvh] items-center justify-center px-5"><div className="panel w-full max-w-sm p-6 text-center"><h1 className="text-xl font-bold">Account unavailable</h1><p className="mt-3 text-sm text-muted">This account has been blocked or removed by the admin. Please contact the admin.</p><button type="button" className="btn btn-outline mt-5" onClick={logout}>Sign out</button></div></div>;
+    }
+
     if (profile?.approvalStatus === "pending" || profile?.approvalStatus === "rejected") {
         const rejected = profile.approvalStatus === "rejected";
         return <div className="app-frame flex min-h-[100dvh] items-center justify-center px-5"><div className="panel w-full max-w-sm p-6 text-center"><h1 className="text-xl font-bold">{rejected ? "Request not approved" : "Waiting for admin approval"}</h1><p className="mt-3 text-sm text-muted">{rejected ? "Your account request was rejected. Please contact the admin." : "Your account request has been sent. You can use the app once the admin approves it."}</p><button type="button" className="btn btn-outline mt-5" onClick={logout}>Sign out</button></div></div>;

@@ -16,14 +16,15 @@ import {
     increment,
     arrayUnion,
     arrayRemove,
-    deleteField
+    deleteField,
+    FieldPath
 } from "firebase/firestore";
 import { db, isFirebaseConfigured } from "./firebase";
 import { AppError, toAppError } from "./errors";
 import { adminVaultService } from "./adminVaultService";
 import { notifyChatSent } from "./telegramService";
 import { limits } from "../config/app";
-import { toggleUserReaction } from "../utils/emoji";
+import { toggleUserReaction, MAX_REACTIONS_PER_USER } from "../utils/emoji";
 import { dateFromKey, localDateKey, toDate } from "../utils/format";
 
 const MESSAGES_LIMIT = 500;
@@ -528,6 +529,27 @@ export function createThreadService(collectionName) {
             }
         },
 
+        // Write only this user's nested field. Firestore immediately applies it
+        // to its local cache and merges other participants' concurrent changes.
+        async setOwnReactions({ uid, otherUid, messageId, reactions, receiverId, addedEmoji }) {
+            requireDb();
+            if (!Array.isArray(reactions) || reactions.length > MAX_REACTIONS_PER_USER ||
+                new Set(reactions).size !== reactions.length || reactions.some((emoji) => typeof emoji !== "string" || !emoji)) {
+                throw new AppError("validation/reaction", "Invalid reaction selection.");
+            }
+            const chatId = makeChatId(uid, otherUid);
+            try {
+                await updateDoc(messageRef(chatId, messageId), new FieldPath("reactions", uid), reactions.length ? reactions : deleteField());
+                if (addedEmoji && receiverId && receiverId !== uid) {
+                    const notice = { id: doc(collection(db, collectionName, chatId, "messages")).id, senderId: uid, receiverId, messageId, emoji: addedEmoji, createdAt: serverTimestamp() };
+                    // Notification is best effort and must never delay a reaction.
+                    void publishReactionNotice(chatRef(uid, otherUid), notice);
+                }
+            } catch (error) {
+                throw toAppError(error, "Could not update the reaction.");
+            }
+        },
+
         async react({ uid, otherUid, messageId, emoji }) {
             requireDb();
             const cleanEmoji = String(emoji || "").trim();
@@ -588,7 +610,7 @@ export function createThreadService(collectionName) {
                     return { added: toggled.added, reactions: toggled.reactions };
                 });
 
-                if (notice) await publishReactionNotice(threadRef, notice);
+                if (notice) void publishReactionNotice(threadRef, notice);
 
                 return result;
             } catch (error) {

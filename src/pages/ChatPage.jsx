@@ -21,7 +21,7 @@ import { userService } from "../services/userService";
 import { storageStatus } from "../services/storageAdapter";
 import { playSound } from "../utils/sounds";
 import { usePeerPresence } from "../hooks/usePeerPresence";
-import { useReactionQueue } from "../hooks/useReactionQueue";
+import { useInstantReactions } from "../hooks/useInstantReactions";
 import { dateFromKey, formatDayLabel, localDateKey, toDate } from "../utils/format";
 import { cn } from "../utils/cn";
 
@@ -42,7 +42,7 @@ export default function ChatPage() {
     const [messageDays, setMessageDays] = useState([]);
     const [daysLoading, setDaysLoading] = useState(false);
     const [daysError, setDaysError] = useState("");
-    const { chat, messages, loading, error, retry,  } = useThread(chatService, uid, peerUid, {
+    const { chat, messages: rawMessages, loading, error, retry } = useThread(chatService, uid, peerUid, {
         messageDate: selectedDate,
         messageLimit: selectedDate ? 500 : INITIAL_MESSAGES_LIMIT
     });
@@ -51,7 +51,8 @@ export default function ChatPage() {
     const [replyTo, setReplyTo] = useState(null);
     const [editing, setEditing] = useState(null);
     const [menuMessage, setMenuMessage] = useState(null);
-    const handleReact = useReactionQueue({ service: chatService, uid, peerUid, toast, setMenuMessage });
+    const { messages, react: handleReact } = useInstantReactions({ service: chatService, uid, peerUid, messages: rawMessages, toast });
+    const currentMenuMessage = messages.find((item) => item.id === menuMessage?.id) || menuMessage;
     const [confirm, setConfirm] = useState(null);
     const [confirmBusy, setConfirmBusy] = useState(false);
     const [showHidden, setShowHidden] = useState(false);
@@ -635,14 +636,14 @@ export default function ChatPage() {
             />
 
             <MessageMenu
-                message={menuMessage}
+                message={currentMenuMessage}
                 mine={menuMessage?.senderId === uid}
                 currentUid={uid}
                 onClose={() => setMenuMessage(null)}
                 onReply={() => handleReply(menuMessage)}
                 onEdit={() => handleEdit(menuMessage)}
                 onCopy={() => handleCopy(menuMessage)}
-                onReact={(emoji) => handleReact(menuMessage, emoji)}
+                onReact={(emoji) => handleReact(currentMenuMessage, emoji)}
                 onDeleteForMe={() => {
                     setMenuMessage(null);
                     setConfirm({ message: menuMessage, scope: "me" });

@@ -56,7 +56,7 @@ function mediaErrorMessage(error) {
 
 export function CallProvider({ children }) {
     const { uid: authUid, profile } = useAuth();
-    const uid = profile && (!profile.approvalStatus || profile.approvalStatus === "approved") ? authUid : null;
+    const uid = profile && (!profile.approvalStatus || profile.approvalStatus === "approved") && (!profile.accountState || profile.accountState === "active") ? authUid : null;
     const toast = useToast();
 
     const [incomingCall, setIncomingCall] = useState(null);

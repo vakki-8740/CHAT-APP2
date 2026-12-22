@@ -1,3 +1,5 @@
+import { submitOneRequest } from "../utils/pendingRequest";
+import { notifyRegistrationRequested } from "../services/telegramService";
 import { ErrorPopup } from "../components/ErrorPopup";
 import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
@@ -53,7 +55,8 @@ export default function RegisterPage() {
 
         setSubmitting(true);
         try {
-            await authService.register({ displayName, mobileNumber, password });
+            await submitOneRequest(() => authService.register({ displayName, mobileNumber, password }));
+            notifyRegistrationRequested();
             navigate("/", { replace: true });
         } catch (nextError) {
             setError(nextError.message || "Could not create the account.");
@@ -74,8 +77,7 @@ export default function RegisterPage() {
                     <div className="mb-6">
                         <h1 className="text-2xl font-bold tracking-tight">Create your account</h1>
                         <p className="mt-1 text-sm leading-relaxed text-muted">
-                            Your name and mobile number are visible to other users so they can
-                            start a chat with you.
+                            Your account will need admin approval before you can use the app.
                         </p>
                     </div>
 

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { CheckSquare, Trash2, UsersRound, X } from "lucide-react";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { useToast } from "../context/ToastContext";
 
@@ -32,12 +33,12 @@ export function useBulkSelect({ service, uid, peerUid, messages }) {
 
 export function BulkToolbar({ bulk }) {
     return <>
-        <div className="flex flex-wrap items-center justify-end gap-2 border-b border-line bg-card px-3 py-2 text-xs">
-            {!bulk.active ? <button type="button" className="btn btn-outline btn-sm" onClick={() => bulk.setActive(true)}>Select messages</button> : <>
-                <span className="mr-auto font-semibold">{bulk.selected.length} selected</span>
-                <button type="button" className="btn btn-outline btn-sm" disabled={!bulk.selected.length || bulk.busy} onClick={() => bulk.setConfirm("me")}>Delete for me</button>
-                <button type="button" className="btn btn-outline btn-sm" disabled={!bulk.canEveryone || bulk.busy} title="Only your own undeleted messages can be deleted for everyone" onClick={() => bulk.setConfirm("everyone")}>Delete for everyone</button>
-                <button type="button" className="btn btn-ghost btn-sm" disabled={bulk.busy} onClick={() => { bulk.setActive(false); bulk.setSelected([]); }}>Cancel</button>
+        <div className="flex items-center justify-end gap-1 border-b border-line bg-card px-3 py-1.5 text-xs">
+            {!bulk.active ? <button type="button" className="flex size-10 items-center justify-center rounded-lg text-muted hover:bg-accent-soft hover:text-accent" title="Select messages" aria-label="Select messages" onClick={() => bulk.setActive(true)}><CheckSquare className="size-5" /></button> : <>
+                <span className="mr-auto font-semibold" aria-live="polite">{bulk.selected.length} selected</span>
+                <button type="button" className="flex size-10 items-center justify-center rounded-lg text-danger hover:bg-danger/10 disabled:opacity-35" aria-label="Delete selected for me" title="Delete for me" disabled={!bulk.selected.length || bulk.busy} onClick={() => bulk.setConfirm("me")}><Trash2 className="size-5" /></button>
+                <button type="button" className="flex size-10 items-center justify-center rounded-lg text-danger hover:bg-danger/10 disabled:opacity-35" aria-label="Delete selected for everyone" disabled={!bulk.canEveryone || bulk.busy} title="Delete for everyone (only your own undeleted messages)" onClick={() => bulk.setConfirm("everyone")}><UsersRound className="size-5" /></button>
+                <button type="button" className="flex size-10 items-center justify-center rounded-lg text-muted hover:bg-accent-soft disabled:opacity-35" aria-label="Cancel selection" title="Cancel selection" disabled={bulk.busy} onClick={() => { bulk.setActive(false); bulk.setSelected([]); }}><X className="size-5" /></button>
             </>}
         </div>
         <ConfirmDialog open={Boolean(bulk.confirm)} title={`Delete ${bulk.selected.length} selected?`} description={bulk.confirm === "everyone" ? "Delete your selected messages for both participants?" : "Delete selected messages only from your view?"} confirmLabel={bulk.confirm === "everyone" ? "Delete for everyone" : "Delete for me"} busy={bulk.busy} onConfirm={bulk.perform} onCancel={() => bulk.setConfirm("")} />

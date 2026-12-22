@@ -21,7 +21,7 @@ export default async function handler(request) {
     }
 
     const user = await verifyFirebaseUser(request);
-    if (!user || user.email !== "admin@chat.local") {
+    if (!user || !user.isAdmin) {
         return jsonResponse(403, { error: "Admin authentication required." });
     }
 

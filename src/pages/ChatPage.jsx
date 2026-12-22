@@ -17,10 +17,11 @@ import { useImageUploads } from "../context/ImageUploadContext";
 import { useToast } from "../context/ToastContext";
 import { useThread } from "../hooks/useThread";
 import { chatService } from "../services/chatService";
-import { userService, isOnline } from "../services/userService";
+import { userService } from "../services/userService";
 import { storageStatus } from "../services/storageAdapter";
 import { playSound } from "../utils/sounds";
-import { toggleUserReaction } from "../utils/emoji";
+import { usePeerPresence } from "../hooks/usePeerPresence";
+import { useReactionQueue } from "../hooks/useReactionQueue";
 import { dateFromKey, formatDayLabel, localDateKey, toDate } from "../utils/format";
 import { cn } from "../utils/cn";
 
@@ -35,12 +36,13 @@ export default function ChatPage() {
 
     const [peer, setPeer] = useState(null);
     const [peerError, setPeerError] = useState("");
+    const peerPresence = usePeerPresence(peer, uid, peerUid);
     const [selectedDate, setSelectedDate] = useState(null);
     const [datePickerOpen, setDatePickerOpen] = useState(false);
     const [messageDays, setMessageDays] = useState([]);
     const [daysLoading, setDaysLoading] = useState(false);
     const [daysError, setDaysError] = useState("");
-    const { chat, messages, loading, error, retry, applyReactionPatch, clearReactionPatch } = useThread(chatService, uid, peerUid, {
+    const { chat, messages, loading, error, retry,  } = useThread(chatService, uid, peerUid, {
         messageDate: selectedDate,
         messageLimit: selectedDate ? 500 : INITIAL_MESSAGES_LIMIT
     });
@@ -49,6 +51,7 @@ export default function ChatPage() {
     const [replyTo, setReplyTo] = useState(null);
     const [editing, setEditing] = useState(null);
     const [menuMessage, setMenuMessage] = useState(null);
+    const handleReact = useReactionQueue({ service: chatService, uid, peerUid, toast, setMenuMessage });
     const [confirm, setConfirm] = useState(null);
     const [confirmBusy, setConfirmBusy] = useState(false);
     const [showHidden, setShowHidden] = useState(false);
@@ -61,7 +64,6 @@ export default function ChatPage() {
     const typingSent = useRef(false);
     const typingLastWrite = useRef(0);
     const dayRequest = useRef(0);
-    const reacting = useRef(new Set());
 
     useEffect(() => {
         if (peerUid === uid) navigate("/", { replace: true });
@@ -349,40 +351,6 @@ export default function ChatPage() {
         } catch (error) { toast.error(error.message || "Could not start upload."); }
     }
 
-    async function handleReact(message, emoji) {
-        if (!message || reacting.current.has(message.id)) return;
-        const toggled = toggleUserReaction(message.reactions, uid, emoji);
-        if (!toggled.ok) {
-            toast.error("You can add up to 5 different reactions to one message.");
-            return;
-        }
-
-        // Instant feedback: the emoji shows on the very next frame while the
-        // Firestore write happens in the background. No Telegram alert is
-        // sent for reactions - only the in-app toast in NotificationSounds.
-        reacting.current.add(message.id);
-        applyReactionPatch(message.id, uid, toggled.reactionMap);
-        setMenuMessage((current) =>
-            current?.id === message.id
-                ? { ...current, reactions: toggled.reactionMap }
-                : current
-        );
-
-        try {
-            await chatService.react({ uid, otherUid: peerUid, messageId: message.id, emoji });
-        } catch (nextError) {
-            clearReactionPatch(message.id);
-            setMenuMessage((current) =>
-                current?.id === message.id
-                    ? { ...current, reactions: message.reactions || {} }
-                    : current
-            );
-            toast.error(nextError.message);
-        } finally {
-            reacting.current.delete(message.id);
-        }
-    }
-
     function handleCopy(message) {
         setMenuMessage(null);
         if (!message.text) return;
@@ -465,15 +433,13 @@ export default function ChatPage() {
         <div className="app-frame flex h-[100dvh] flex-col">
             <ChatHeader
                 peer={peer}
-                online={isOnline(peer)}
+                online={peerPresence === "online"}
                 typing={peerTyping}
                 subtitle={
                     peerError
                         ? "Profile unavailable"
                         : peer
-                          ? isOnline(peer)
-                              ? "Online"
-                              : peer.bio || "Private chat"
+                          ? peerPresence === "online" ? "Online" : peerPresence === "gone" ? "Gone" : "Offline"
                           : "Loading…"
                 }
             />
@@ -634,6 +600,7 @@ export default function ChatPage() {
                                             resolveName={resolveName}
                                             seen={seen}
                                             onMenu={setMenuMessage}
+                                            onReply={handleReply}
                                             onOpenImage={setLightbox}
                                             onRetry={(item) => deliver(item)}
                                             onReact={(emoji) => handleReact(message, emoji)}

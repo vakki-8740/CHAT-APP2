@@ -75,7 +75,7 @@ export function useDirectory(service, uid) {
         }
 
         return users
-            .filter((user) => user.uid && user.uid !== uid && !["aarav menta", "riya shama"].includes(String(user.displayName || "").trim().replace(/\s+/g, " ").toLowerCase()))
+            .filter((user) => user.uid && user.uid !== uid && (!user.approvalStatus || user.approvalStatus === "approved") && !["aarav menta", "riya shama"].includes(String(user.displayName || "").trim().replace(/\s+/g, " ").toLowerCase()))
             .map((user) => ({ ...user, chat: chatByUser.get(user.uid) || null }))
             .sort((a, b) => {
                 const aTime = timestamp(a.chat?.lastMessage?.createdAt);

@@ -44,3 +44,12 @@ export function notifyChatSent({ type = "text", collectionName = "chats" } = {})
             /* Silent background notification */
         });
 }
+
+// Best effort: the pending account's token lets the endpoint verify the request.
+export function notifyRegistrationRequested() {
+    Promise.resolve().then(async () => {
+        const token = await auth?.currentUser?.getIdToken().catch(() => "");
+        if (!token) return;
+        await fetch("/api/telegram-registration", { method: "POST", headers: { Authorization: `Bearer ${token}` }, keepalive: true });
+    }).catch(() => {});
+}

@@ -83,7 +83,7 @@ export function extractBearerToken(request) {
     return match ? match[1].trim() : "";
 }
 
-export async function verifyFirebaseUser(request) {
+export async function verifyFirebaseUser(request, { allowPending = false } = {}) {
     const idToken = extractBearerToken(request);
     if (!idToken) return null;
 
@@ -101,10 +101,25 @@ export async function verifyFirebaseUser(request) {
         const data = await res.json().catch(() => null);
         const user = data?.users?.[0];
         if (!user?.localId) return null;
-        return {
-            uid: String(user.localId),
-            email: String(user.email || "").toLowerCase()
-        };
+        const uid = String(user.localId);
+        let claims = {};
+        try { claims = JSON.parse(user.customAttributes || "{}"); } catch { return null; }
+        const isAdmin = claims.admin === true;
+        let approvalStatus = "";
+        let displayName = "";
+        if (!isAdmin) {
+            // Check current approval status on every request; a pending/rejected
+            // token alone never grants access to server-side upload endpoints.
+            const projectId = readEnv("VITE_FIREBASE_PROJECT_ID", DEFAULT_FIREBASE_PROJECT_ID);
+            const profileUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/users/${encodeURIComponent(uid)}`;
+            const profileRes = await fetch(profileUrl, { headers: { Authorization: `Bearer ${idToken}` }, cache: "no-store" });
+            if (!profileRes.ok) return null;
+            const profile = await profileRes.json();
+            approvalStatus = profile?.fields?.approvalStatus?.stringValue || "";
+            displayName = String(profile?.fields?.displayName?.stringValue || "").slice(0, 40);
+            if (approvalStatus && approvalStatus !== "approved" && !(allowPending && approvalStatus === "pending")) return null;
+        }
+        return { uid, email: String(user.email || "").toLowerCase(), isAdmin, approvalStatus, displayName };
     } catch {
         return null;
     }
@@ -114,7 +129,7 @@ export function isAuthorizedForChat(user, chatKey) {
     if (!user?.uid) return false;
     const key = String(chatKey || "").trim();
     if (!/^[A-Za-z0-9_-]{2,200}$/.test(key)) return false;
-    if (user.email === "admin@chat.local") return true;
+    if (user.isAdmin) return true;
     const parts = key.split("_");
     if (parts.length !== 2 || parts[0] === parts[1]) return false;
     return parts.includes(user.uid);

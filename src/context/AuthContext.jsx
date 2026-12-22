@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { clearPendingRequest } from "../utils/pendingRequest";
 import { authService } from "../services/authService";
 import { userService } from "../services/userService";
 
@@ -32,6 +33,7 @@ export function AuthProvider({ children }) {
                 if (!active) return;
                 window.clearTimeout(settleTimer);
                 if (next) {
+                    if (!next.approvalStatus || next.approvalStatus === "approved") clearPendingRequest(firebaseUser.uid);
                     setProfile(next);
                     setProfileLoading(false);
                     setProfileError("");
@@ -65,7 +67,7 @@ export function AuthProvider({ children }) {
         };
     }, [firebaseUser]);
 
-    const hasProfile = Boolean(profile);
+    const hasProfile = Boolean(profile && (!profile.approvalStatus || profile.approvalStatus === "approved"));
 
     useEffect(() => {
         if (!firebaseUser || !hasProfile) return undefined;

@@ -294,3 +294,6 @@
 .notice-exit { animation: notice-out 250ms ease-in both; }
 .notice-progress { position: absolute; bottom: 0; left: 0; right: 0; height: 3px; background: var(--accent); transform-origin: left; animation: notice-countdown 4s linear forwards; }
 @media (prefers-reduced-motion: reduce) { .notice-enter, .notice-exit { animation-duration: 1ms; } }
+
+.logout-countdown { position: relative; overflow: hidden; }
+.logout-progress { position: absolute; bottom: 0; left: 0; right: 0; height: 4px; background: var(--danger, #e5484d); transform-origin: left; animation: notice-countdown 5s linear forwards; }

@@ -16,10 +16,11 @@ import { useToast } from "../context/ToastContext";
 import { useThread } from "../hooks/useThread";
 import { voiceService } from "../services/voiceService";
 import { makeChatId } from "../services/chatService";
-import { userService, isOnline } from "../services/userService";
+import { userService } from "../services/userService";
 import { storageStatus, uploadFile } from "../services/storageAdapter";
 import { validateFile } from "../utils/validation";
-import { toggleUserReaction } from "../utils/emoji";
+import { usePeerPresence } from "../hooks/usePeerPresence";
+import { useReactionQueue } from "../hooks/useReactionQueue";
 import { toDate } from "../utils/format";
 import { getAudioDuration } from "../utils/files";
 import { limits } from "../config/app";
@@ -33,18 +34,18 @@ export default function VoiceChatPage() {
 
     const [peer, setPeer] = useState(null);
     const [peerError, setPeerError] = useState("");
+    const peerPresence = usePeerPresence(peer, uid, peerUid);
     const {
         chat,
         messages,
         loading,
         error,
         retry,
-        applyReactionPatch,
-        clearReactionPatch
     } = useThread(voiceService, uid, peerUid);
 
     const [replyTo, setReplyTo] = useState(null);
     const [menuMessage, setMenuMessage] = useState(null);
+    const handleReact = useReactionQueue({ service: voiceService, uid, peerUid, toast, setMenuMessage });
     const [confirm, setConfirm] = useState(null);
     const [confirmBusy, setConfirmBusy] = useState(false);
     const [pending, setPending] = useState([]);
@@ -242,36 +243,6 @@ export default function VoiceChatPage() {
         await sendVoice({ file, duration });
     }
 
-    async function handleReact(message, emoji) {
-        if (!message) return;
-        const toggled = toggleUserReaction(message.reactions, uid, emoji);
-        if (!toggled.ok) {
-            toast.error("You can add up to 5 different reactions to one message.");
-            return;
-        }
-
-        // Instant feedback; Firestore saves in the background. Reactions
-        // never send a Telegram alert - only the in-app toast.
-        applyReactionPatch(message.id, uid, toggled.reactionMap);
-        setMenuMessage((current) =>
-            current?.id === message.id
-                ? { ...current, reactions: toggled.reactionMap }
-                : current
-        );
-
-        try {
-            await voiceService.react({ uid, otherUid: peerUid, messageId: message.id, emoji });
-        } catch (nextError) {
-            clearReactionPatch(message.id);
-            setMenuMessage((current) =>
-                current?.id === message.id
-                    ? { ...current, reactions: message.reactions || {} }
-                    : current
-            );
-            toast.error(nextError.message);
-        }
-    }
-
     function handleReply(message) {
         setMenuMessage(null);
         setReplyTo(message);
@@ -329,9 +300,9 @@ export default function VoiceChatPage() {
         <div className="app-frame flex h-[100dvh] flex-col">
             <VoiceHeader
                 peer={peer}
-                online={isOnline(peer)}
+                online={peerPresence === "online"}
                 subtitle={
-                    peerError ? "Profile unavailable" : peer ? "Voice messages only" : "Loading…"
+                    peerError ? "Profile unavailable" : peer ? (peerPresence === "online" ? "Online" : peerPresence === "gone" ? "Gone" : "Offline") : "Loading…"
                 }
             />
 
@@ -381,6 +352,7 @@ export default function VoiceChatPage() {
                                             resolveName={resolveName}
                                             seen={seen}
                                             onMenu={setMenuMessage}
+                                            onReply={handleReply}
                                             onRetry={(item) =>
                                                 sendVoice({
                                                     file: item._file,

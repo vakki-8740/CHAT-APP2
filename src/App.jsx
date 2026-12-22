@@ -38,6 +38,8 @@ export default function App() {
     }, []);
 
     function handleUnlock() {
+        // Every fresh app unlock starts at the home/chats route, not a restored pack URL.
+        if (window.location.pathname !== "/") window.history.replaceState(window.history.state, "", "/");
         setUnlocked(true);
         try { setShowOpeningAnimation(localStorage.getItem("opening-animation") !== "off"); }
         catch { setShowOpeningAnimation(true); }

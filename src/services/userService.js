@@ -33,6 +33,7 @@ export const userService = {
         try {
             await setDoc(doc(db, USERS, uid), {
                 uid,
+                approvalStatus: "pending",
                 displayName,
                 mobileNumber: mobile,
                 photoURL,
@@ -130,6 +131,11 @@ export const userService = {
         } catch (error) {
             throw toAppError(error, "Could not update the mobile number.");
         }
+    },
+
+    setPresence(uid, { state, peerUid }) {
+        if (!isFirebaseConfigured || !db || !uid) return;
+        updateDoc(doc(db, USERS, uid), { presence: { state, peerUid, updatedAt: serverTimestamp() }, lastSeen: serverTimestamp() }).catch(() => {});
     },
 
     touchLastSeen(uid) {

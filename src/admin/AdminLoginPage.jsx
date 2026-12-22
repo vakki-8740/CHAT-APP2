@@ -1,9 +1,9 @@
 import { ErrorPopup } from "../components/ErrorPopup";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { KeyRound, ShieldCheck } from "lucide-react";
 import { BrandMark } from "../components/BrandMark";
 import { ThemeToggle } from "../components/ThemeToggle";
-import { PinInputField } from "../components/PinInputField";
+import { PasswordInput } from "../components/PasswordInput";
 import { Spinner } from "../components/LoadingScreen";
 import { signInAdmin } from "./adminAuth";
 
@@ -11,7 +11,6 @@ export default function AdminLoginPage({ onAuthenticated }) {
     const [pin, setPin] = useState("");
     const [error, setError] = useState("");
     const [busy, setBusy] = useState(false);
-    const inputRef = useRef(null);
 
     function handlePinChange(digits) {
         setPin(digits);
@@ -29,7 +28,6 @@ export default function AdminLoginPage({ onAuthenticated }) {
         } catch (err) {
             setError(err?.message || "Could not unlock Admin Panel.");
             setPin("");
-            inputRef.current?.focus();
         } finally {
             setBusy(false);
         }
@@ -52,7 +50,7 @@ export default function AdminLoginPage({ onAuthenticated }) {
                             Admin Control Panel
                         </h1>
                         <p className="mt-1 text-sm leading-relaxed text-muted">
-                            Enter the Admin PIN to view all users, permanent chats, images,
+                            Enter the Admin password to view all users, permanent chats, images,
                             voice packs and call records.
                         </p>
                     </div>
@@ -60,18 +58,7 @@ export default function AdminLoginPage({ onAuthenticated }) {
                     <div className="panel space-y-4 p-5">
                         <div className="relative">
                             <KeyRound className="pointer-events-none absolute left-3 top-[38px] size-4 text-muted" />
-                            <PinInputField
-                                ref={inputRef}
-                                label="Admin PIN"
-                                maxLength={12}
-                                autoFocus
-                                disabled={busy}
-                                placeholder="Enter Admin PIN"
-                                className="[&_input]:pl-9 [&_input]:tracking-[0.25em] [&_input]:placeholder:tracking-normal"
-                                value={pin}
-                                onChange={handlePinChange}
-                                onEnter={handleSubmit}
-                            />
+                            <PasswordInput label="Admin password" autoComplete="current-password" disabled={busy} placeholder="Enter admin password" value={pin} onChange={(event) => handlePinChange(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") handleSubmit(); }} />
                         </div>
 
                         <ErrorPopup message={error} onDismiss={() => setError("")} />

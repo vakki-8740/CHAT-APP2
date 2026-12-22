@@ -1,3 +1,4 @@
+import { LogoutFlow } from "../components/LogoutFlow";
 import { ErrorPopup } from "../components/ErrorPopup";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -27,6 +28,7 @@ export default function ProfilePage() {
     const navigate = useNavigate();
     const toast = useToast();
 
+    const [logoutOpen, setLogoutOpen] = useState(false);
     const [editing, setEditing] = useState(false);
     const [displayName, setDisplayName] = useState(profile?.displayName || "");
     const [mobileNumber, setMobileNumber] = useState(profile?.mobileNumber || "");
@@ -294,7 +296,7 @@ export default function ProfilePage() {
                 <button
                     type="button"
                     className="btn btn-outline btn-full mt-5 text-danger hover:border-danger hover:text-danger"
-                    onClick={handleLogout}
+                    onClick={() => setLogoutOpen(true)}
                 >
                     <LogOut className="size-4" /> Logout
                 </button>
@@ -304,6 +306,7 @@ export default function ProfilePage() {
                     Firestore.
                 </p>
             </main>
+            {logoutOpen ? <LogoutFlow onCancel={() => setLogoutOpen(false)} onLogout={handleLogout} /> : null}
         </>
     );
 }

@@ -8,21 +8,35 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      return signedIn() && request.auth.token.email == 'admin@chat.local';
+      return signedIn() && request.auth.token.get('admin', false) == true;
+    }
+
+    // Existing profiles without a status remain active; newly created profiles must be pending.
+    function approved() {
+      let profile = /databases/$(database)/documents/users/$(request.auth.uid);
+      return signedIn() && exists(profile)
+        && (!get(profile).data.keys().hasAny(['approvalStatus']) || get(profile).data.approvalStatus == 'approved');
     }
 
     function isSelf(uid) {
       return signedIn() && request.auth.uid == uid;
     }
 
+    function approvedUser(uid) {
+      let profile = /databases/$(database)/documents/users/$(uid);
+      return exists(profile)
+        && (!get(profile).data.keys().hasAny(['approvalStatus']) || get(profile).data.approvalStatus == 'approved');
+    }
+
     function validParticipants(data) {
       return data.participants is list
         && data.participants.size() == 2
-        && data.participants[0] != data.participants[1];
+        && data.participants[0] != data.participants[1]
+        && approvedUser(data.participants[0]) && approvedUser(data.participants[1]);
     }
 
     function isParticipant(data) {
-      return signedIn() && request.auth.uid in data.participants;
+      return approved() && request.auth.uid in data.participants;
     }
 
     // ---------------------------------------------------------------
@@ -30,14 +44,16 @@ service cloud.firestore {
     // Only the owner can create/update their own profile.
     // ---------------------------------------------------------------
     match /users/{uid} {
-      allow read: if signedIn();
+      allow get: if isAdmin() || isSelf(uid) || approved();
+      allow list: if isAdmin() || approved();
 
       allow create: if isSelf(uid)
         && request.resource.data.uid == uid
         && request.resource.data.keys().hasOnly([
           'uid', 'displayName', 'mobileNumber', 'photoURL', 'bio',
-          'createdAt', 'updatedAt', 'lastSeen'
+          'createdAt', 'updatedAt', 'lastSeen', 'approvalStatus'
         ])
+        && request.resource.data.approvalStatus == 'pending'
         && request.resource.data.displayName is string
         && request.resource.data.displayName.size() > 0
         && request.resource.data.displayName.size() <= 40
@@ -48,10 +64,13 @@ service cloud.firestore {
         && request.resource.data.bio.size() <= 160
         && request.resource.data.photoURL is string;
 
-      allow update: if isSelf(uid)
+      allow update: if (isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['approvalStatus'])
+        && request.resource.data.approvalStatus in ['approved', 'rejected', 'pending'])
+        || (isSelf(uid)
         && request.resource.data.uid == resource.data.uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'displayName', 'mobileNumber', 'photoURL', 'bio', 'updatedAt', 'lastSeen'
+          'displayName', 'mobileNumber', 'photoURL', 'bio', 'updatedAt', 'lastSeen', 'presence'
         ])
         && request.resource.data.displayName is string
         && request.resource.data.displayName.size() > 0
@@ -60,16 +79,33 @@ service cloud.firestore {
         && request.resource.data.mobileNumber.matches('[0-9]{7,15}')
         && request.auth.token.email == 'm' + request.resource.data.mobileNumber + '@chat.local'
         && request.resource.data.bio is string
-        && request.resource.data.bio.size() <= 160;
+        && request.resource.data.bio.size() <= 160
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['presence'])
+          || (request.resource.data.presence is map
+            && request.resource.data.presence.keys().hasOnly(['state', 'peerUid', 'updatedAt'])
+            && request.resource.data.presence.state in ['online', 'gone', 'offline']
+            && request.resource.data.presence.peerUid is string
+            && request.resource.data.presence.peerUid.size() <= 128
+            && request.resource.data.presence.updatedAt == request.time)));
+
 
       allow delete: if false;
+    }
+
+    // One registration alert marker per pending account; immutable after creation.
+    match /registrationNotices/{uid} {
+      allow create: if isSelf(uid)
+        && get(/databases/$(database)/documents/users/$(uid)).data.approvalStatus == 'pending'
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == uid;
+      allow read, update, delete: if false;
     }
 
     // ---------------------------------------------------------------
     // Text chats. Participants and Admin can read; participants write.
     // ---------------------------------------------------------------
     match /chats/{chatId} {
-      allow get: if isAdmin() || (signedIn() && (resource == null || isParticipant(resource.data)));
+      allow get: if isAdmin() || (approved() && (resource == null || isParticipant(resource.data)));
       allow list: if isAdmin() || isParticipant(resource.data);
 
       function validLastReaction() {
@@ -98,7 +134,7 @@ service cloud.firestore {
           && notice.createdAt == request.time;
       }
 
-      allow create: if signedIn()
+      allow create: if approved()
         && validParticipants(request.resource.data)
         && isParticipant(request.resource.data)
         && request.resource.data.keys().hasOnly([
@@ -149,11 +185,11 @@ service cloud.firestore {
         }
 
         allow read: if isAdmin()
-          || (signedIn()
+          || (approved()
             && (parentThread() == null
               || request.auth.uid in parentThread().data.participants));
 
-        allow create: if signedIn()
+        allow create: if approved()
           && request.auth.uid in parentThread().data.participants
           && request.resource.data.senderId == request.auth.uid
           && request.resource.data.type in ['text', 'image']
@@ -166,7 +202,7 @@ service cloud.firestore {
           && (request.resource.data.replyTo == null || request.resource.data.replyTo is map)
           && request.resource.data.deletedForEveryone == false;
 
-        allow update: if signedIn()
+        allow update: if approved()
           && request.auth.uid in parentThread().data.participants
           && request.resource.data.text is string
           && request.resource.data.text.size() <= 4000
@@ -194,7 +230,7 @@ service cloud.firestore {
     // Voice Pack chats. Participants and Admin can read; participants write.
     // ---------------------------------------------------------------
     match /voiceChats/{chatId} {
-      allow get: if isAdmin() || (signedIn() && (resource == null || isParticipant(resource.data)));
+      allow get: if isAdmin() || (approved() && (resource == null || isParticipant(resource.data)));
       allow list: if isAdmin() || isParticipant(resource.data);
 
       function validLastReaction() {
@@ -223,7 +259,7 @@ service cloud.firestore {
           && notice.createdAt == request.time;
       }
 
-      allow create: if signedIn()
+      allow create: if approved()
         && validParticipants(request.resource.data)
         && isParticipant(request.resource.data)
         && request.resource.data.keys().hasOnly([
@@ -274,11 +310,11 @@ service cloud.firestore {
         }
 
         allow read: if isAdmin()
-          || (signedIn()
+          || (approved()
             && (parentThread() == null
               || request.auth.uid in parentThread().data.participants));
 
-        allow create: if signedIn()
+        allow create: if approved()
           && request.auth.uid in parentThread().data.participants
           && request.resource.data.senderId == request.auth.uid
           && request.resource.data.type == 'voice'
@@ -290,7 +326,7 @@ service cloud.firestore {
           && (request.resource.data.replyTo == null || request.resource.data.replyTo is map)
           && request.resource.data.deletedForEveryone == false;
 
-        allow update: if signedIn()
+        allow update: if approved()
           && request.auth.uid in parentThread().data.participants
           && request.resource.data.text is string
           && request.resource.data.text.size() <= 4000
@@ -319,7 +355,7 @@ service cloud.firestore {
     // Completely separate from text chats and Voice Pack chats.
     // ---------------------------------------------------------------
     match /videoChats/{chatId} {
-      allow get: if isAdmin() || (signedIn() && (resource == null || isParticipant(resource.data)));
+      allow get: if isAdmin() || (approved() && (resource == null || isParticipant(resource.data)));
       allow list: if isAdmin() || isParticipant(resource.data);
 
       function validLastReaction() {
@@ -348,7 +384,7 @@ service cloud.firestore {
           && notice.createdAt == request.time;
       }
 
-      allow create: if signedIn()
+      allow create: if approved()
         && validParticipants(request.resource.data)
         && isParticipant(request.resource.data)
         && request.resource.data.keys().hasOnly([
@@ -399,11 +435,11 @@ service cloud.firestore {
         }
 
         allow read: if isAdmin()
-          || (signedIn()
+          || (approved()
             && (parentThread() == null
               || request.auth.uid in parentThread().data.participants));
 
-        allow create: if signedIn()
+        allow create: if approved()
           && request.auth.uid in parentThread().data.participants
           && request.resource.data.senderId == request.auth.uid
           && request.resource.data.type == 'video'
@@ -418,7 +454,7 @@ service cloud.firestore {
           && (request.resource.data.replyTo == null || request.resource.data.replyTo is map)
           && request.resource.data.deletedForEveryone == false;
 
-        allow update: if signedIn()
+        allow update: if approved()
           && request.auth.uid in parentThread().data.participants
           && request.resource.data.text is string
           && request.resource.data.text.size() <= 4000
@@ -448,11 +484,11 @@ service cloud.firestore {
     // ---------------------------------------------------------------
     match /calls/{callId} {
       allow read: if isAdmin()
-        || (signedIn()
+        || (approved()
           && (resource.data.calleeId == request.auth.uid
             || resource.data.callerId == request.auth.uid));
 
-      allow create: if signedIn()
+      allow create: if approved()
         && request.resource.data.callerId == request.auth.uid
         && request.resource.data.calleeId != request.auth.uid
         && validParticipants(request.resource.data)
@@ -471,7 +507,7 @@ service cloud.firestore {
           'connectedAt', 'endedAt', 'createdAt', 'updatedAt'
         ]);
 
-      allow update: if signedIn()
+      allow update: if approved()
         && isParticipant(resource.data)
         && isParticipant(request.resource.data)
         && request.resource.data.participants == resource.data.participants
@@ -495,9 +531,9 @@ service cloud.firestore {
         }
 
         allow read: if isAdmin()
-          || (signedIn() && request.auth.uid in parentCall().data.participants);
+          || (approved() && request.auth.uid in parentCall().data.participants);
 
-        allow create: if signedIn()
+        allow create: if approved()
           && request.auth.uid in parentCall().data.participants
           && request.resource.data.candidate is string
           && request.resource.data.candidate.size() <= 4096
@@ -517,9 +553,9 @@ service cloud.firestore {
         }
 
         allow read: if isAdmin()
-          || (signedIn() && request.auth.uid in parentCall().data.participants);
+          || (approved() && request.auth.uid in parentCall().data.participants);
 
-        allow create: if signedIn()
+        allow create: if approved()
           && request.auth.uid in parentCall().data.participants
           && request.resource.data.candidate is string
           && request.resource.data.candidate.size() <= 4096
@@ -542,7 +578,7 @@ service cloud.firestore {
     match /adminVault/{vaultId} {
       allow read: if isAdmin();
 
-      allow create: if signedIn()
+      allow create: if approved()
         && request.resource.data.actorUid == request.auth.uid
         && request.resource.data.kind in [
           'chat_message', 'voice_message', 'video_message', 'message_edit', 'profile_snapshot'

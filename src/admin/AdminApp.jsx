@@ -1,3 +1,5 @@
+import { doc, updateDoc } from "firebase/firestore";
+import { db } from "../services/firebase";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
     AlertTriangle,
@@ -1425,6 +1427,11 @@ function AdminWorkspace({ onLock }) {
                                                         <Phone className="size-3" />
                                                         {user.mobileNumber || "No number"}
                                                     </p>
+                                                    <p className="mt-1 text-xs font-semibold">Status: {user.approvalStatus || "approved (existing)"}</p>
+                                                    {user.approvalStatus === "pending" || user.approvalStatus === "rejected" ? <div className="mt-2 flex flex-wrap gap-2">
+                                                        <button type="button" className="btn btn-primary btn-sm" onClick={async () => { try { await updateDoc(doc(db, "users", user.uid), { approvalStatus: "approved" }); toast.success("Account approved."); } catch (error) { toast.error(error.message || "Could not approve account."); } }}>Approve</button>
+                                                        {user.approvalStatus === "pending" ? <button type="button" className="btn btn-outline btn-sm" onClick={async () => { try { await updateDoc(doc(db, "users", user.uid), { approvalStatus: "rejected" }); toast.success("Account request rejected."); } catch (error) { toast.error(error.message || "Could not reject account."); } }}>Reject</button> : null}
+                                                    </div> : null}
                                                     {user.bio ? (
                                                         <p className="mt-1.5 line-clamp-2 text-xs text-ink/85">
                                                             {user.bio}

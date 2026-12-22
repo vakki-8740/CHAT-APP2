@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
     AlertCircle,
     Ban,
@@ -6,7 +6,7 @@ import {
     CheckCheck,
     Clock3,
     ImageOff,
-    MoreHorizontal,
+    Reply,
     RotateCw
 } from "lucide-react";
 import { Avatar } from "./Avatar";
@@ -33,6 +33,7 @@ export function ChatBubble({
     peer,
     resolveName,
     onMenu,
+    onReply,
     onOpenImage,
     onRetry,
     onReact,
@@ -44,6 +45,75 @@ export function ChatBubble({
     const showReceipt = mine && !deleted && !failed && !sending;
     const reactions = mergeReactions(message.reactions);
     const [imageBroken, setImageBroken] = useState(false);
+    const gesture = useRef(null);
+    const timer = useRef(null);
+    const suppressClickUntil = useRef(0);
+    const [swipeOffset, setSwipeOffset] = useState(0);
+    const canAct = !message.status && !message.pending;
+
+    function clearGesture() {
+        window.clearTimeout(timer.current);
+        timer.current = null;
+        gesture.current = null;
+        setSwipeOffset(0);
+    }
+    useEffect(() => () => window.clearTimeout(timer.current), []);
+
+    function handlePointerDown(event) {
+        if (!canAct || !event.isPrimary || (event.pointerType === "mouse" && event.button !== 0)) return;
+        if (event.target.closest("input, select, textarea, a")) return;
+        const interactive = Boolean(event.target.closest("button:not([data-message-image])"));
+        gesture.current = { id: event.pointerId, x: event.clientX, y: event.clientY, dx: 0, moved: false, interactive, opened: false };
+        timer.current = window.setTimeout(() => {
+            const state = gesture.current;
+            if (!state || state.moved) return;
+            state.opened = true;
+            suppressClickUntil.current = Date.now() + 1000;
+            onMenu?.(message);
+        }, 550);
+    }
+    function handlePointerMove(event) {
+        const state = gesture.current;
+        if (!state || state.id !== event.pointerId || state.opened) return;
+        const dx = event.clientX - state.x;
+        const dy = event.clientY - state.y;
+        if (Math.abs(dx) > 10 || Math.abs(dy) > 10) {
+            state.moved = true;
+            window.clearTimeout(timer.current);
+        }
+        if (!state.interactive && !deleted && onReply && dx < -10 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+            state.dx = dx;
+            setSwipeOffset(Math.max(-80, dx));
+        } else if (Math.abs(dy) > Math.abs(dx)) {
+            state.dx = 0;
+            setSwipeOffset(0);
+        }
+    }
+    function handlePointerUp(event) {
+        const state = gesture.current;
+        if (!state || state.id !== event.pointerId) return;
+        const shouldReply = !state.opened && !state.interactive && !deleted && state.dx <= -60;
+        if (shouldReply) {
+            suppressClickUntil.current = Date.now() + 1000;
+            onReply?.(message);
+        }
+        clearGesture();
+    }
+    function handleContextMenu(event) {
+        if (!canAct || event.target.closest("input, textarea, select")) return;
+        event.preventDefault();
+        clearGesture();
+        suppressClickUntil.current = Date.now() + 1000;
+        onMenu?.(message);
+    }
+    function handleKeyDown(event) {
+        if (!canAct || event.target !== event.currentTarget) return;
+        if (event.key === "Enter" || event.key === " " || event.key === "ContextMenu") {
+            event.preventDefault();
+            onMenu?.(message);
+        }
+    }
+
 
     useEffect(() => {
         setImageBroken(false);
@@ -63,13 +133,25 @@ export function ChatBubble({
 
             <div className={cn("flex max-w-[82%] flex-col", mine ? "items-end" : "items-start")}>
                 <div
+                    tabIndex={canAct ? 0 : undefined}
+                    aria-label={canAct ? "Message. Hold for actions or swipe left to reply. Press Enter for actions." : undefined}
+                    onPointerDown={handlePointerDown}
+                    onPointerMove={handlePointerMove}
+                    onPointerUp={handlePointerUp}
+                    onPointerLeave={(event) => { if (event.pointerType === "mouse" && gesture.current) handlePointerUp(event); }}
+                    onPointerCancel={clearGesture}
+                    onContextMenu={handleContextMenu}
+                    onKeyDown={handleKeyDown}
+                    onClickCapture={(event) => { if (Date.now() < suppressClickUntil.current) { event.preventDefault(); event.stopPropagation(); suppressClickUntil.current = 0; } }}
+                    style={{ touchAction: "pan-y", transform: `translateX(${swipeOffset}px)`, transition: swipeOffset ? "none" : "transform 180ms ease" }}
                     className={cn(
-                        "relative rounded-2xl px-3 py-2 text-sm leading-relaxed shadow-sm",
+                        "relative select-none rounded-2xl px-3 py-2 text-sm leading-relaxed shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
                         mine
                             ? "rounded-br-md bg-accent text-white"
                             : "rounded-bl-md border border-line bg-card text-ink"
                     )}
                 >
+                    {swipeOffset < -10 ? <Reply className="absolute -right-7 top-1/2 size-4 -translate-y-1/2 text-accent" aria-hidden="true" /> : null}
                     {message.replyTo && !deleted ? (
                         <div
                             className={cn(
@@ -102,6 +184,7 @@ export function ChatBubble({
                         ) : (
                             <button
                                 type="button"
+                                data-message-image="true"
                                 onClick={() =>
                                     message.imageUrl && onOpenImage?.(message.imageUrl)
                                 }
@@ -113,6 +196,7 @@ export function ChatBubble({
                                     alt={message.text || "Shared photo"}
                                     className="max-h-72 w-auto max-w-full object-cover"
                                     loading="lazy"
+                                    draggable="false"
                                     onError={() => setImageBroken(true)}
                                 />
                             </button>
@@ -208,19 +292,7 @@ export function ChatBubble({
                 ) : null}
             </div>
 
-            {!message.status ? (
-                <button
-                    type="button"
-                    onClick={() => onMenu?.(message)}
-                    className={cn(
-                        "-mb-1 flex size-7 shrink-0 items-center justify-center rounded-full text-muted hover:bg-card hover:text-ink",
-                        mine ? "order-first" : ""
-                    )}
-                    aria-label="Message actions"
-                >
-                    <MoreHorizontal className="size-4" />
-                </button>
-            ) : null}
+
         </div>
     );
 }

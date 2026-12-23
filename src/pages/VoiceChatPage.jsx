@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Mic, Paperclip, X } from "lucide-react";
 import { Avatar } from "../components/Avatar";
 import { BulkRow, BulkToolbar, useBulkSelect } from "../components/BulkSelect";
+import { PresenceBadge } from "../components/PresenceBadge";
 import { ChatBubble } from "../components/ChatBubble";
 import { DayDivider } from "../components/DayDivider";
 import { CallButton } from "../components/CallButton";
@@ -525,7 +526,7 @@ function VoiceHeader({ peer, online, subtitle }) {
                     <p className="truncate text-[15px] font-bold leading-tight">
                         {peer?.displayName || "Voice Pack"}
                     </p>
-                    <p className="truncate text-2xs text-muted">{subtitle}</p>
+                    {["Online", "Gone", "Offline"].includes(subtitle) ? <PresenceBadge state={subtitle.toLowerCase()} /> : <p className="truncate text-2xs text-muted">{subtitle}</p>}
                 </div>
                 <CallButton peer={peer} />
             </div>

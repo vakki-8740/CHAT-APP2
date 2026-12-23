@@ -3,6 +3,8 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, CalendarDays, MessageSquare, WifiOff, X } from "lucide-react";
 import { Avatar } from "../components/Avatar";
 import { BulkRow, BulkToolbar, useBulkSelect } from "../components/BulkSelect";
+import { PresenceBadge } from "../components/PresenceBadge";
+import { TypingBubble } from "../components/TypingBubble";
 import { ChatBubble } from "../components/ChatBubble";
 import { DayDivider } from "../components/DayDivider";
 import { CallButton } from "../components/CallButton";
@@ -23,7 +25,6 @@ import { playSound } from "../utils/sounds";
 import { usePeerPresence } from "../hooks/usePeerPresence";
 import { useInstantReactions } from "../hooks/useInstantReactions";
 import { dateFromKey, formatDayLabel, localDateKey, toDate } from "../utils/format";
-import { cn } from "../utils/cn";
 
 const INITIAL_MESSAGES_LIMIT = 50;
 
@@ -60,6 +61,7 @@ export default function ChatPage() {
     const [pending, setPending] = useState([]);
 
     const bottomRef = useRef(null);
+    const scrollRef = useRef(null);
     const previousCount = useRef(0);
     const typingTimer = useRef(null);
     const typingSent = useRef(false);
@@ -121,12 +123,13 @@ export default function ChatPage() {
     }, [uid, peerUid, hasChat, latestMessageId, latestSenderId]);
 
     useEffect(() => {
-        if (!peerTypingStamp || Date.now() - peerTypingStamp > 120000) {
+        const remaining = 6500 - (Date.now() - peerTypingStamp);
+        if (!peerTypingStamp || remaining <= 0) {
             setPeerTyping(false);
             return undefined;
         }
         setPeerTyping(true);
-        const timer = window.setTimeout(() => setPeerTyping(false), 6500);
+        const timer = window.setTimeout(() => setPeerTyping(false), Math.min(6500, remaining));
         return () => window.clearTimeout(timer);
     }, [peerTypingStamp]);
 
@@ -161,6 +164,13 @@ export default function ChatPage() {
             previousCount.current = total;
         }
     }, [messages.length, pending.length, loading]);
+
+    useEffect(() => {
+        const area = scrollRef.current;
+        if (peerTyping && !selectedDate && area && area.scrollHeight - area.scrollTop - area.clientHeight < 140) {
+            bottomRef.current?.scrollIntoView({ block: "end", behavior: "smooth" });
+        }
+    }, [peerTyping, selectedDate]);
 
     const visibleMessages = useMemo(
         () =>
@@ -447,7 +457,7 @@ export default function ChatPage() {
 
             <BulkToolbar bulk={bulk} />
 
-            <div className="flex-1 overflow-y-auto overscroll-contain px-3 py-3 scrollbar-thin">
+            <div ref={scrollRef} className="flex-1 overflow-y-auto overscroll-contain px-3 py-3 scrollbar-thin">
                 <div className="mx-auto mb-3 flex w-full max-w-xl flex-col items-center gap-2">
                     <div className="flex flex-wrap items-center justify-center gap-2">
                         {selectedDate ? (
@@ -610,9 +620,10 @@ export default function ChatPage() {
                                 );
                             })}
                         </div>
-                        <div ref={bottomRef} className="h-1" />
                     </>
                 )}
+                {peerTyping && !selectedDate && !loading ? <TypingBubble peer={peer} /> : null}
+                <div ref={bottomRef} className="h-1" />
             </div>
 
             {hiddenMessages.length ? <div className="border-t border-line bg-card px-3 py-2 text-xs">
@@ -716,14 +727,10 @@ function ChatHeader({ peer, online, typing, subtitle }) {
                     <p className="truncate text-[15px] font-bold leading-tight">
                         {peer?.displayName || "Chat"}
                     </p>
-                    <p
-                        className={cn(
-                            "truncate text-2xs",
-                            typing ? "font-semibold text-accent" : "text-muted"
-                        )}
-                    >
-                        {typing ? "typing…" : subtitle}
-                    </p>
+                    <div className="flex items-center gap-2">
+                        {["Online", "Gone", "Offline"].includes(subtitle) ? <PresenceBadge state={subtitle.toLowerCase()} /> : <span className="truncate text-2xs text-muted">{subtitle}</span>}
+                        {typing ? <span className="text-2xs font-semibold text-accent">typing…</span> : null}
+                    </div>
                 </div>
                 <CallButton peer={peer} />
             </div>

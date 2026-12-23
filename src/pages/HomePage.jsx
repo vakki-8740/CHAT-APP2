@@ -1,5 +1,7 @@
-import { useMemo, useState } from "react";
-import { SearchX, UsersRound } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Bell, SearchX, UsersRound } from "lucide-react";
+import { Link } from "react-router-dom";
+import { useNotificationHistory } from "../hooks/useNotificationHistory";
 import { AppHeader } from "../components/AppHeader";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { SearchBar } from "../components/SearchBar";
@@ -16,6 +18,9 @@ import { chatService } from "../services/chatService";
 export default function HomePage() {
     const { uid, profile } = useAuth();
     const { users, loading, error, reload } = useDirectory(chatService, uid);
+    const history = useNotificationHistory(uid);
+    const [now, setNow] = useState(() => Date.now());
+    useEffect(() => { const id = window.setInterval(() => setNow(Date.now()), 10000); return () => clearInterval(id); }, []);
     const [query, setQuery] = useState("");
     // Offline Missed Messages popup. Read-only: it never marks anything as read,
     // so the unread badges and chat behaviour below are untouched.
@@ -37,7 +42,7 @@ export default function HomePage() {
             <AppHeader
                 brand
                 subtitle={profile?.displayName ? `Hi, ${profile.displayName}` : "Your conversations"}
-                actions={<ThemeToggle />}
+                actions={<><Link to="/notifications" title="Notifications" aria-label="Notifications" className="relative flex size-10 items-center justify-center rounded-full text-muted hover:bg-accent-soft hover:text-accent"><Bell className="size-5" />{history.length ? <span className="absolute right-2 top-2 size-2 rounded-full bg-accent" aria-hidden="true" /> : null}</Link><ThemeToggle /></>}
             />
 
             <div className="px-4 pb-2 pt-4">
@@ -94,6 +99,7 @@ export default function HomePage() {
                             key={user.uid}
                             user={user}
                             currentUid={uid}
+                            now={now}
                             to={`/chat/${user.uid}`}
                         />
                     ))}

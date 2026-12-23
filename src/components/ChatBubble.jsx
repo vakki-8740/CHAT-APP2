@@ -12,7 +12,7 @@ import {
 import { Avatar } from "./Avatar";
 import { VoicePlayer } from "./VoicePlayer";
 import { VideoPlayerCard } from "./VideoPlayerCard";
-import { formatTime } from "../utils/format";
+import { formatTime, toDate } from "../utils/format";
 import { mergeReactions } from "../utils/emoji";
 import { cn } from "../utils/cn";
 
@@ -49,6 +49,19 @@ export function ChatBubble({
     const timer = useRef(null);
     const suppressClickUntil = useRef(0);
     const [swipeOffset, setSwipeOffset] = useState(0);
+    const [receiptFlash, setReceiptFlash] = useState(false);
+    const priorSeen = useRef(seen);
+    useEffect(() => {
+        const date = toDate(message.createdAt);
+        const recent = date && Date.now() - date.getTime() < 60000;
+        let timer;
+        if (seen && !priorSeen.current && recent) {
+            setReceiptFlash(true);
+            timer = window.setTimeout(() => setReceiptFlash(false), 700);
+        }
+        priorSeen.current = seen;
+        return () => window.clearTimeout(timer);
+    }, [seen, message.createdAt]);
     const canAct = !message.status;
 
     function clearGesture() {
@@ -239,15 +252,9 @@ export function ChatBubble({
                         <span>{formatTime(message.createdAt)}</span>
                         {showReceipt ? (
                             seen ? (
-                                <CheckCheck
-                                    className="size-3.5 text-white"
-                                    aria-label="Seen"
-                                />
+                                <span className={receiptFlash ? "receipt-pop" : "inline-flex"} title="Seen"><CheckCheck className="size-4 text-sky-100" aria-label="Seen" /></span>
                             ) : (
-                                <Check
-                                    className="size-3 text-white/60"
-                                    aria-label="Sent"
-                                />
+                                <span className={toDate(message.createdAt) && Date.now() - toDate(message.createdAt).getTime() < 5000 ? "receipt-pop" : "inline-flex"} title="Sent, not yet seen"><Check className="size-3.5 text-white/65" aria-label="Sent, not yet seen" /></span>
                             )
                         ) : null}
                         {message.editedAt && !deleted ? <span>· edited</span> : null}

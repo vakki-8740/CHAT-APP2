@@ -21,6 +21,7 @@ import VideoPackPage from "./pages/VideoPackPage";
 import VideoChatPage from "./pages/VideoChatPage";
 import ProfilePage from "./pages/ProfilePage";
 import SettingsPage from "./pages/SettingsPage";
+import NotificationsPage from "./pages/NotificationsPage";
 
 export default function App() {
     const [unlocked, setUnlocked] = useState(false);
@@ -77,6 +78,7 @@ export default function App() {
                                             ) : null}
                                             <Route path="/profile" element={<ProfilePage />} />
                                             <Route path="/settings" element={<SettingsPage />} />
+                                            <Route path="/notifications" element={<NotificationsPage />} />
                                         </Route>
                                         <Route path="/chat/:uid" element={<ChatPage />} />
                                         {isStorageConfigured ? (

@@ -5,6 +5,7 @@ import { Heart, MessageCircle, Video, Volume2, X } from "lucide-react";
 import { chatService } from "../services/chatService";
 import { voiceService } from "../services/voiceService";
 import { videoService } from "../services/videoService";
+import { addHistory } from "../services/notificationHistory";
 import { userService } from "../services/userService";
 import { playSound } from "../utils/sounds";
 
@@ -87,6 +88,40 @@ export function NotificationSounds({ uid }) {
         if (!uid) return undefined;
 
         let active = true;
+        const openedAt = Date.now();
+        const watchers = new Map();
+        const watchMessages = (service, type, list) => {
+            const live = new Set();
+            for (const thread of list) {
+                const otherUid = thread.participants?.find((participant) => participant !== uid);
+                if (!otherUid) continue;
+                const key = `${type}:${thread.id}`;
+                live.add(key);
+                if (watchers.has(key)) continue;
+                let ready = false;
+                let seenIds = new Set();
+                const route = `${THREADS.find((item) => item.type === type)?.route || "/chat"}/${otherUid}`;
+                const unsubscribe = service.subscribeMessages(uid, otherUid, (messages) => {
+                    if (!active) return;
+                    const nextIds = new Set(messages.map((message) => message.id));
+                    for (const message of messages) {
+                        const sentAt = message.createdAt?.toDate?.()?.getTime() || (message.createdAt instanceof Date ? message.createdAt.getTime() : 0);
+                        if (message.senderId === uid || message.deletedForEveryone || seenIds.has(message.id) || (!ready && (!sentAt || sentAt < openedAt))) continue;
+                        const id = `${type}-${thread.id}-${message.id}`;
+                        const detail = previewFor(message, type);
+                        userService.getProfile(otherUid).catch(() => null).then((sender) => {
+                            if (active) addHistory(uid, { id, category: "chat", title: sender?.displayName || "New message", detail, route, timestamp: sentAt || Date.now() });
+                        });
+                    }
+                    seenIds = nextIds;
+                    ready = true;
+                }, () => {}, { limit: 50 });
+                watchers.set(key, { type, unsubscribe });
+            }
+            for (const [key, watcher] of watchers) {
+                if (watcher.type === type && !live.has(key)) { watcher.unsubscribe(); watchers.delete(key); }
+            }
+        };
         const initialized = new Map(THREADS.map(({ type }) => [type, false]));
         const seenByType = new Map(
             THREADS.map(({ type }) => [type, { messages: new Map(), reactions: new Map() }])
@@ -96,6 +131,7 @@ export function NotificationSounds({ uid }) {
                 uid,
                 (list, meta) => {
                     if (!active || meta?.fromCache) return;
+                    watchMessages(service, type, list);
                     const ready = initialized.get(type);
                     initialized.set(type, true);
                     const received = collectIncoming(
@@ -131,6 +167,8 @@ export function NotificationSounds({ uid }) {
         return () => {
             active = false;
             unsubscribers.forEach((unsubscribe) => unsubscribe());
+            watchers.forEach((watcher) => watcher.unsubscribe());
+            watchers.clear();
         };
     }, [uid, dismiss]);
 

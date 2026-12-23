@@ -5,6 +5,7 @@ import { useAuth } from "../context/AuthContext";
 import { LoadingScreen } from "./LoadingScreen";
 import { BottomNav } from "./BottomNav";
 import { ErrorState } from "./ErrorState";
+import { StatusHistoryTracker } from "./StatusHistoryTracker";
 import { PresenceTracker } from "./PresenceTracker";
 import { NotificationSounds } from "./NotificationSounds";
 import { getAppFont } from "../config/fonts";
@@ -54,6 +55,7 @@ export function ProtectedLayout() {
     return (
         <>
             <PresenceTracker uid={firebaseUser.uid} />
+            <StatusHistoryTracker uid={firebaseUser.uid} />
             <NotificationSounds uid={firebaseUser.uid} />
             <Outlet />
         </>
